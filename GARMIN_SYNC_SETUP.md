@@ -14,6 +14,82 @@ GitHub Actions and writes directly to the Firebase user's Firestore tree.
 The service account needs **Cloud Datastore User** access. The UID must match
 the account that uses the deployed Stronger application.
 
+## Get or renew Garmin tokens
+
+Use a private [GitHub Codespace](https://github.com/codespaces) for this
+repository. This is a one-time authentication step, not an application
+development setup. You need permission to update this repository's Actions
+secrets. Never put your Garmin password or MFA code in workflow inputs, secrets,
+chat, or source files.
+
+1. In the Codespace terminal, create an isolated authentication environment:
+
+   ```bash
+   export GARMIN_AUTH_DIR="$(mktemp -d)"
+   python3 -m venv "$GARMIN_AUTH_DIR/venv"
+   "$GARMIN_AUTH_DIR/venv/bin/python" -m pip install -r scripts/requirements.txt
+   ```
+
+2. Log in interactively. Enter your Garmin email, password, and MFA code if
+   requested. Password and MFA input are hidden. The new, empty token directory
+   ensures renewal does not reuse an invalid cached session.
+
+   ```bash
+   "$GARMIN_AUTH_DIR/venv/bin/python" -c '
+   import getpass
+   import os
+   from pathlib import Path
+   from garminconnect import Garmin
+
+   token_dir = Path(os.environ["GARMIN_AUTH_DIR"]) / "tokens"
+   garmin = Garmin(
+       email=input("Garmin email: "),
+       password=getpass.getpass("Garmin password: "),
+       prompt_mfa=lambda: getpass.getpass("Garmin MFA code: "),
+   )
+   garmin.login(str(token_dir))
+   Garmin().login(str(token_dir))
+   print("Login and saved-token authentication succeeded.")
+   '
+   ```
+
+   `garminconnect` saves the complete bundle as `tokens/garmin_tokens.json`
+   under the temporary directory. The second login verifies the saved bundle
+   without credentials, matching the workflows. If login fails, stop here; do
+   not replace the existing secret.
+
+3. Upload the JSON file directly to the repository secret without printing it:
+
+   ```bash
+   gh secret set GARMIN_TOKENS --repo natoverse/stronger \
+     < "$GARMIN_AUTH_DIR/tokens/garmin_tokens.json"
+   ```
+
+   If the Codespace token lacks permission to manage secrets, use an authorized
+   GitHub session at **Settings -> Secrets and variables -> Actions ->
+   GARMIN_TOKENS -> Update** (or **New repository secret** for initial setup).
+   Paste the entire JSON file as the value, not its path or a base64 encoding.
+   Treat the file like a password; do not commit it or share it in logs.
+
+4. Run **Actions -> Garmin Activity Sync -> Run workflow** and **Actions ->
+   Garmin Wellness Sync -> Run workflow** on `main`. Leave backfill disabled
+   for this check. Confirm both runs pass their Garmin sync steps; no Firebase
+   secret changes are needed for token renewal.
+
+5. After uploading successfully, remove the token file and delete the temporary
+   Codespace when finished:
+
+   ```bash
+   rm -- "$GARMIN_AUTH_DIR/tokens/garmin_tokens.json"
+   unset GARMIN_AUTH_DIR
+   ```
+
+Repeat these steps if Garmin rejects the saved session with HTTP `401` or the
+refresh token expires or is revoked. Scheduled jobs have no Garmin password or
+interactive MFA, so they cannot perform a fresh credential login themselves.
+Old `garth` OAuth files or base64 token dumps are not compatible; generate a
+new `garminconnect` JSON bundle instead.
+
 ## Stored data
 
 - **Garmin Activity Sync** writes shared activity-model entries to
@@ -78,7 +154,8 @@ double-convert already corrected speeds.
 
 | Symptom | Resolution |
 |---|---|
-| Missing `GARMIN_TOKENS` | Recreate and store the complete token bundle. |
+| Missing `GARMIN_TOKENS` | Follow [Get or renew Garmin tokens](#get-or-renew-garmin-tokens) and store the complete JSON bundle. |
+| `Failed to retrieve social profile: token rejected (HTTP 401)` | Renew `GARMIN_TOKENS` using the steps above, then rerun both workflows. This is Garmin authentication, not Firestore permissions or `--overwrite`; if a fresh bundle is also rejected, investigate Garmin or the upstream client rather than retrying the same secret. |
 | Firestore returns `403` | Verify the service account belongs to the Firebase project and has Cloud Datastore User. |
 | Data appears under the wrong account | Correct `FIREBASE_USER_ID`; workflows write only below that UID. |
 | No new records are reported | The fetched source IDs already exist; this is normal for an idempotent rerun. |
