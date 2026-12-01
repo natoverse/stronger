@@ -231,6 +231,70 @@ test('toggle wellness averages without changing existing reference lines', async
 	await expect(sleepReferences).toHaveCount(2)
 })
 
+test('refresh cycle weights from the library in previews, next weeks, and resumed sessions', async ({ page }) => {
+	const editLibrary = async (topSet: string, trainingMax: string) => {
+		await page.evaluate(() => { window.location.hash = '/exercise/bench-press' })
+		await page.getByLabel('Top Set Weight (lbs)', { exact: true }).fill(topSet)
+		await page.getByLabel('Training Max (TM, lbs) — optional', { exact: true }).fill(trainingMax)
+		await page.getByLabel('Rounding Factor', { exact: true }).fill('5')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+	}
+	await page.goto('?mock=1#/exercise/bench-press')
+	await editLibrary('150', '200')
+	await page.getByRole('button', { name: 'Workouts', exact: true }).click()
+	await page.getByRole('button', { name: 'New Workout', exact: true }).click()
+	await page.getByLabel('Workout Name', { exact: true }).fill('Live library weights')
+	await page.getByRole('button', { name: 'Add Exercise', exact: true }).click()
+	await page.getByRole('combobox', { name: 'Lift', exact: true }).selectOption('bench-press')
+	await page.getByRole('button', { name: 'Add Set', exact: true }).click()
+	await page.getByRole('button', { name: 'Add Set', exact: true }).click()
+	await page.getByLabel('Weight basis for set 3', { exact: true }).selectOption('trainingMax')
+	await page.getByRole('button', { name: 'Duplicate week', exact: true }).click()
+	await page.getByRole('button', { name: 'Save', exact: true }).click()
+	await page.getByRole('button', { name: 'More…', exact: true }).click()
+	await page.locator('.workout-card').filter({ hasText: 'Live library weights' }).click()
+	const workoutHash = new URL(page.url()).hash
+	await expect(page.locator('.exercise-card .finish-note')).toContainText('Week 1/2')
+	for (const checkbox of await page.locator('.set-checkbox input').all()) await checkbox.check()
+	await page.getByRole('button', { name: 'Finish', exact: true }).click()
+	await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+
+	await editLibrary('200', '250')
+	await page.getByRole('button', { name: 'Workouts', exact: true }).click()
+	await page.getByRole('button', { name: 'More…', exact: true }).click()
+	await page.getByRole('button', { name: 'Actions for Live library weights', exact: true }).click()
+	await page.getByRole('button', { name: 'Edit', exact: true }).click()
+	await page.getByRole('button', { name: 'Preview cycle', exact: true }).click()
+	await expect(page.locator('.cycle-preview-sets strong')).toHaveText([
+		'5 × 200 lbs', '5 × 200 lbs', '5 × 250 lbs',
+		'5 × 200 lbs', '5 × 200 lbs', '5 × 250 lbs',
+	])
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+	await page.evaluate((hash) => { window.location.hash = hash }, workoutHash)
+	await expect(page.locator('.exercise-card .finish-note')).toContainText('Week 2/2')
+	const weightInputs = page.locator('.set-row .field-group').filter({ hasText: 'lbs' }).locator('input')
+	await expect(weightInputs.nth(0)).toHaveValue('200')
+	await expect(weightInputs.nth(2)).toHaveValue('250')
+	await page.locator('.set-checkbox input').first().check()
+	await weightInputs.nth(1).fill('123')
+	const draftKey = `stronger_workout_draft:mock:${encodeURIComponent(workoutHash.split('/').pop()!)}`
+	const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), draftKey)
+	await page.getByRole('button', { name: 'Back', exact: true }).click()
+	await editLibrary('300', '400')
+	await page.evaluate((hash) => { window.location.hash = hash }, workoutHash)
+	await expect(page.locator('.exercise-card .finish-note')).toContainText('Week 2/2')
+	await expect(weightInputs.nth(0)).toHaveValue('200')
+	await expect(weightInputs.nth(1)).toHaveValue('123')
+	await expect(weightInputs.nth(2)).toHaveValue('400')
+	await expect(page.locator('.set-checkbox input').first()).toBeChecked()
+	const refreshed = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), draftKey)
+	expect(refreshed.snapshot.id).toBe(saved.snapshot.id)
+	expect(refreshed.snapshot.progress.revision).toBe(saved.snapshot.progress.revision)
+	expect(refreshed.startTime).toBe(saved.startTime)
+	expect(refreshed.snapshot.workout.exercises[0].sets.map((set: { weight: number }) => set.weight)).toEqual([300, 300, 400])
+	expect(refreshed.results.map((sets: Array<{ actualWeight: number }>) => sets.map((set) => set.actualWeight))).toEqual([[200, 123, 400]])
+})
+
 for (const view of views) {
 	test(`capture ${view.name}`, async ({ page }, testInfo) => {
 		await page.goto(`?mock=1#${view.hash}`)

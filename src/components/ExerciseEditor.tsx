@@ -217,7 +217,7 @@ export function ExerciseEditor({ existing, allConfigs, onSave, onCancel }: Exerc
 					</p>
 				</details>
 				<p className="cycle-editor-hint">
-					Shared input changes apply when each exercise begins its next iteration. Pending prescriptions and unfinished sessions stay frozen.
+					Shared input changes recalculate workout previews and unfinished-session targets immediately. Completed results and custom working weights stay unchanged.
 				</p>
 
 				<label className="editor-field">

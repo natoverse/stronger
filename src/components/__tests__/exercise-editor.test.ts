@@ -33,7 +33,7 @@ describe('optional shared training max inputs', () => {
 		expect(result.fields).not.toHaveProperty('trainingMaxIncrement');
 	});
 
-	it('renders existing optional values, separate labels, and frozen-iteration explanation', () => {
+	it('renders existing optional values, separate labels, and live-weight explanation', () => {
 		const config = { ...DEFAULT_STRENGTH_CONFIG, id: 'bench', name: 'Bench', trainingMax: 200, trainingMaxIncrement: 10 };
 		const markup = renderToStaticMarkup(createElement(ExerciseEditor, {
 			existing: config, allConfigs: [config], onSave: () => {}, onCancel: () => {},
@@ -42,7 +42,7 @@ describe('optional shared training max inputs', () => {
 		expect(markup).toContain('TM Increment (lbs) — optional');
 		expect(markup).toContain('value="200"');
 		expect(markup).toContain('value="10"');
-		expect(markup).toContain('Pending prescriptions and unfinished sessions stay frozen');
+		expect(markup).toContain('Shared input changes recalculate workout previews and unfinished-session targets immediately');
 		expect(markup).toContain('Set starting TM from 1RM (90%)');
 		expect(markup).toContain('One-rep max (lbs)');
 		expect(markup).toContain('Use 90% as TM');

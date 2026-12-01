@@ -168,7 +168,20 @@ function stepsByExercise(cycle: CycleDefinition): Map<string, FrozenExerciseStep
 	return sequences;
 }
 
-/** Only completed exercises adopt edited definitions/configuration on a new iteration. */
+function refreshExerciseInputs(
+	exercise: ExerciseCycleProgress,
+	configs: LiftConfig[],
+	options: { roundWarmupPlateMath?: boolean },
+): ExerciseCycleProgress {
+	for (const step of exercise.steps) validateTemplate(step.template, configs, exercise.baseline);
+	return {
+		...structuredClone(exercise),
+		configs: structuredClone(configs),
+		roundWarmupPlateMath: options.roundWarmupPlateMath ?? false,
+	};
+}
+
+/** Pending iterations retain their prescriptions and stage, but use current library inputs. */
 export function prepareCycleProgress(
 	definition: WorkoutDefinition,
 	configs: LiftConfig[],
@@ -188,7 +201,7 @@ export function prepareCycleProgress(
 		const existing = old.get(exerciseId);
 		if (existing && !existing.complete) {
 			if (!existing.steps[existing.cursor]) throw new Error('Saved cycle stage is invalid. Restore the saved cycle progress before continuing.');
-			exercises.push(structuredClone(existing));
+			exercises.push(refreshExerciseInputs(existing, configs, options));
 			continue;
 		}
 		const steps = sequences.get(exerciseId);
@@ -244,10 +257,47 @@ export function createCycleSession(
 	};
 }
 
+/** Recalculate a saved session without changing its identity, stage, or prescriptions. */
+export function refreshCycleSession(
+	snapshot: CycleSessionSnapshot,
+	configs: LiftConfig[],
+	options: { roundWarmupPlateMath?: boolean } = {},
+): CycleSessionSnapshot {
+	const progress = {
+		...structuredClone(snapshot.progress),
+		exercises: snapshot.progress.exercises.map((item) => refreshExerciseInputs(item, configs, options)),
+	};
+	return { ...snapshot, progress, workout: workoutFromProgress(snapshot.workout, progress) };
+}
+
+/** Keep session-added exercises/sets while replacing programmed targets. */
+export function refreshExecutionWorkout(previous: Workout, next: Workout, execution: Workout = previous): Workout {
+	return {
+		...execution,
+		exercises: execution.exercises.map((exercise, index) => {
+			const planned = next.exercises[index];
+			const original = previous.exercises[index];
+			if (!planned || !original) return exercise;
+			return { ...planned, sets: [...planned.sets, ...exercise.sets.slice(original.sets.length)] };
+		}),
+	};
+}
+
+/** Only untouched, uncompleted default weights follow recalculated targets. */
+export function refreshDefaultResults(previous: Workout, next: Workout, results: SetResult[][]): SetResult[][] {
+	return results.map((sets, ei) => sets.map((result, si) => {
+		const before = previous.exercises[ei]?.sets[si];
+		const after = next.exercises[ei]?.sets[si];
+		return before && after && !result.completed && result.actualWeight === before.weight
+			? { ...result, actualWeight: after.weight }
+			: result;
+	}));
+}
+
 /**
  * Abandon an unfinished session. Iterations still on their first stage have no
  * completed progression, so they are released and the next start captures the
- * current definition and shared inputs. Mid-iteration exercises stay frozen.
+ * current definition. Mid-iteration exercises keep their prescriptions.
  * The revision advances so stale copies of the discarded draft cannot finish.
  */
 export function discardCycleSession(snapshot: CycleSessionSnapshot): CycleProgress {

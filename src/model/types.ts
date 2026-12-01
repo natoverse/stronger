@@ -218,7 +218,7 @@ export interface ExerciseCycleProgress {
 	steps: FrozenExerciseStep[];
 	configs: LiftConfig[];
 	roundWarmupPlateMath: boolean;
-	/** A boundary waits for the next load to snapshot approved shared inputs. */
+	/** A boundary waits for the next load to capture the next iteration's prescriptions. */
 	complete: boolean;
 	/** Actual results from completed exposures, evaluated together at the boundary. */
 	completedResults?: Array<{ step: number; results: SetResult[] }>;

@@ -645,8 +645,8 @@ export function WorkoutEditor({
 					{' '}The baseline does not change individual set weight bases.
 				</p>
 				<p className="cycle-editor-hint">
-					Edits to templates and shared exercise inputs apply when each exercise begins its next iteration.
-					Pending prescriptions and unfinished sessions stay frozen. Copying creates independent prescriptions, not live links.
+					Edits to program structure apply when each exercise begins its next iteration.
+					Weights always use the latest exercise-library settings. Pending cycle prescriptions keep their structure; completed history and recorded results do not change. Copying creates independent prescriptions, not live links.
 				</p>
 			</section>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutDefinition } from '../../data/sample-workouts.js';
-import { createCycleSession, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, resetCycleSession, validateCycle, workoutFromProgress } from '../cycles.js';
+import { createCycleSession, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, resetCycleSession, validateCycle, workoutFromProgress } from '../cycles.js';
 import { computeSetWeight } from '../compute.js';
 import { computeProgression } from '../progression.js';
 import { findPreviousWorkoutSets, buildLogRow } from '../logs.js';
@@ -100,15 +100,19 @@ describe('classic four-week training max cycle', () => {
 		expect(review.progress.exercises.map((item) => item.cursor)).toEqual([1, 2]);
 	});
 
-	it('freezes templates, cross-references, rounding, settings, and iteration inputs', () => {
+	it('keeps pending prescriptions but recalculates from current TM, cross-references, and rounding', () => {
 		const def = definition();
 		def.cycle!.weeks[1].exposures[0].templates[0].sets[0].weightBasis = { kind: 'crossReference', liftId: 'squat' };
 		const first = start(def);
 		const progress = finishCycle(first, completed(first)).progress;
 		def.cycle!.weeks[1].exposures[0].templates[0].sets[0].percentage = .01;
 		const next = start(def, [{ ...bench, trainingMax: 999, roundingFactor: 100 }, { ...squat, topSetWeight: 1000 }], progress);
-		expect(next.workout.exercises[0].sets[0].weight).toBe(105); // 70% of frozen squat top set 150
-		expect(next.workout.exercises[0].sets[1].weight).toBe(160);
+		expect(next.workout.exercises[0].sets[0].weight).toBe(700);
+		expect(next.workout.exercises[0].sets[1].weight).toBe(800);
+		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 2, iteration: 1 });
+		expect(previewCycles(
+			[{ ...bench, trainingMax: 999, roundingFactor: 100 }, { ...squat, topSetWeight: 1000 }], [def], [progress],
+		)[0]).toEqual(next.workout);
 		expect(first.workout.exercises[0].sets[0].weight).toBe(130);
 		expect(first.progress.exercises[0].cursor).toBe(0);
 	});
@@ -117,12 +121,12 @@ describe('classic four-week training max cycle', () => {
 		const first = start();
 		const def = definition();
 		def.cycle!.weeks.forEach((week) => week.exposures.forEach((exposure) => { exposure.templates = []; }));
-		const next = start(def, [], first.progress);
+		const next = start(def, [bench, squat], first.progress);
 		expect(next.workout.exercises).toHaveLength(2);
 		expect(next.workout.exercises[0].sets[0].weight).toBe(130);
 	});
 
-	it('rolls each exercise independently and only the new iteration adopts changed shared inputs', () => {
+	it('rolls each exercise independently while both new and pending iterations use current library inputs', () => {
 		let snapshot = start();
 		for (let week = 0; week < 4; week++) {
 			const results = completed(snapshot);
@@ -133,7 +137,8 @@ describe('classic four-week training max cycle', () => {
 				const next = start(definition(), [{ ...bench, trainingMax: 205 }, { ...squat, trainingMax: 500 }], review.progress);
 				expect(next.workout.exercises.map((exercise) => exercise.cycleStage?.iteration)).toEqual([2, 1]);
 				expect(next.progress.exercises[0].configs[0].trainingMax).toBe(205);
-				expect(next.progress.exercises[1].configs[1].trainingMax).toBe(300);
+				expect(next.progress.exercises[1].configs[1].trainingMax).toBe(500);
+				expect(next.workout.exercises[1].sets[0].weight).toBe(325);
 			} else snapshot = start(definition(), [bench, squat], review.progress);
 		}
 	});
@@ -252,7 +257,7 @@ describe('normalization and policy compatibility', () => {
 		let next = start(normalized, [{ ...bench, trainingMax: 999 }, squat], firstReview.progress);
 		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 1, weekCount: 4, exposure: 2, exposureCount: 2 });
 		expect(next.progress.exercises[0].steps).toEqual(restored.progress.exercises[0].steps);
-		expect(next.workout.exercises[0].sets[0].weight).toBe(130);
+		expect(next.workout.exercises[0].sets[0].weight).toBe(650);
 		expect(restored).toEqual(before);
 		for (let index = 1; index < 5; index++) {
 			next = start(normalized, [bench, squat], finishCycle(next, completed(next)).progress);
@@ -324,8 +329,8 @@ describe('normalization and policy compatibility', () => {
 		deload[0][1].actualWeight = 70;
 		const boundary = finishCycle(last, deload);
 		expect(boundary.proposals[0]).toMatchObject({
-			currentTopSetWeight: 175, proposedTopSetWeight: 177.5,
-			currentBackoffWeight: 110, proposedBackoffWeight: 112.5,
+			currentTopSetWeight: 175, proposedTopSetWeight: 275,
+			currentBackoffWeight: 110, proposedBackoffWeight: 210,
 			topSetHit: true, backoffHit: true,
 		});
 		expect(boundary.progress.exercises[0].completedResults).toHaveLength(2);
@@ -396,11 +401,11 @@ describe('validation and history', () => {
 			{ current: 300, proposed: 310, increment: 10 },
 		]);
 	});
-	it('uses frozen defaults through all twelve 5/3/1 work sets and only adopts edits next iteration', () => {
+	it('recalculates default TM from the latest top-set weight during the iteration', () => {
 		const { trainingMax: _tm, trainingMaxIncrement: _increment, ...legacyBench } = bench;
 		const { trainingMax: _squatTm, trainingMaxIncrement: _squatIncrement, ...legacySquat } = squat;
 		const configs = [{ ...legacyBench, topSetWeight: 200 }, { ...legacySquat, topSetWeight: 300 }];
-		const expected = [[130, 150, 170], [140, 160, 180], [150, 170, 190], [80, 100, 120]];
+		const expected = [[130, 150, 170], [350, 400, 450], [375, 425, 475], [200, 250, 300]];
 		let progress: CycleProgress | undefined;
 		for (let week = 0; week < 4; week++) {
 			const current = week === 0 ? configs : configs.map((config) => ({
@@ -411,7 +416,7 @@ describe('validation and history', () => {
 			const review = finishCycle(snapshot, completed(snapshot));
 			expect(review.trainingMaxProposals).toHaveLength(week === 3 ? 2 : 0);
 			if (week === 3) {
-				expect(review.trainingMaxProposals.map((proposal) => proposal.proposed)).toEqual([205, 310]);
+				expect(review.trainingMaxProposals.map((proposal) => proposal.proposed)).toEqual([599, 599]);
 			}
 			progress = review.progress;
 		}
@@ -530,6 +535,82 @@ describe('validation and history', () => {
 		expect(findPreviousWorkoutSets([row], next.workout.id, next)?.[0][0]).toBeUndefined();
 		const changed = { ...row, plannedTemplate: { ...row.plannedTemplate!, minReps: 99 } };
 		expect(findPreviousWorkoutSets([changed], first.workout.id, first)?.[0][0]).toBeUndefined();
+	});
+});
+
+describe('refreshing saved cycle sessions', () => {
+	it('refreshes reloaded targets without resetting identity, stage, occurrence, or completed history', () => {
+		const first = start();
+		const history = structuredClone(first);
+		const progress = finishCycle(first, completed(first)).progress;
+		const second = createCycleSession(definition(), [bench, squat], progress, { occurrenceId: 'scheduled' }, ids);
+		const saved: CycleSessionSnapshot = JSON.parse(JSON.stringify(second));
+		const refreshed = refreshCycleSession(saved, [{ ...bench, trainingMax: 250 }, squat]);
+		expect(refreshed.id).toBe(saved.id);
+		expect(refreshed.occurrenceId).toBe('scheduled');
+		expect(refreshed.progress.revision).toBe(saved.progress.revision);
+		expect(refreshed.templates).toEqual(saved.templates);
+		expect(refreshed.workout.exercises[0].cycleStage).toEqual(saved.workout.exercises[0].cycleStage);
+		expect(refreshed.workout.exercises[0].sets.map((set) => set.weight)).toEqual([175, 200, 225]);
+		expect(saved).toEqual(second);
+		expect(first).toEqual(history);
+		const review = finishCycle(refreshed, completed(refreshed), saved.progress);
+		expect(review.progress.exercises[0].cursor).toBe(2);
+	});
+
+	it('refreshes untouched defaults but keeps actual results, custom weights, and session-added sets/exercises', () => {
+		const saved = start();
+		const execution = structuredClone(saved.workout);
+		execution.exercises[0].sets.push({ ...execution.exercises[0].sets[2], weight: 42 });
+		execution.exercises.push(structuredClone(execution.exercises[1]));
+		const results: SetResult[][] = execution.exercises.map((exercise) => exercise.sets.map((set) => ({
+			actualWeight: set.weight, actualReps: set.maxReps, actualSetType: set.setType, completed: false,
+		})));
+		results[0][0].completed = true;
+		results[0][1].actualWeight = 123;
+		results[0][2].actualReps = 7;
+		const originalResults = structuredClone(results);
+		const refreshed = refreshCycleSession(saved, [{ ...bench, trainingMax: 250 }, squat]);
+		const workout = refreshExecutionWorkout(saved.workout, refreshed.workout, execution);
+		const updatedResults = refreshDefaultResults(execution, workout, results);
+		expect(workout.exercises[0].sets.map((set) => set.weight)).toEqual([165, 190, 215, 42]);
+		expect(workout.exercises[2]).toEqual(execution.exercises[2]);
+		expect(updatedResults[0].map((set) => set.actualWeight)).toEqual([130, 123, 215, 42]);
+		expect(updatedResults[0][2].actualReps).toBe(7);
+		expect(updatedResults[0][0].completed).toBe(true);
+		expect(updatedResults[2]).toEqual(results[2]);
+		expect(results).toEqual(originalResults);
+		expect(refreshDefaultResults(workout, workout, updatedResults)).toEqual(updatedResults);
+	});
+
+	it('does not silently fall back to stale inputs when the library is missing or invalid', () => {
+		const saved = start();
+		expect(() => refreshCycleSession(saved, [bench])).toThrow('existing exercise');
+		expect(() => refreshCycleSession(saved, [{ ...bench, trainingMax: 0 }, squat])).toThrow('training max');
+		const def = definition();
+		def.cycle!.weeks[0].exposures[0].templates[0].sets[0].weightBasis = { kind: 'crossReference', liftId: 'squat' };
+		const crossReferenced = start(def);
+		expect(() => refreshCycleSession(crossReferenced, [bench])).toThrow('cross-referenced');
+		expect(saved.workout.exercises[0].sets[0].weight).toBe(130);
+	});
+
+	it('refreshes every library-based weight while keeping fixed prescriptions exact', () => {
+		const def = definition();
+		def.cycle!.weeks[0].exposures[0].templates[0].sets = [
+			{ ...set(1, 5), weightBasis: { kind: 'topSet' } },
+			{ ...set(1, 5), weightBasis: { kind: 'backoff' } },
+			{ ...set(1, 5), weightBasis: { kind: 'relative', reference: 'topSet', offset: -10 } },
+			set(1, 5),
+			{ ...set(.5, 5), weightBasis: { kind: 'crossReference', liftId: 'squat' } },
+			{ ...set(1, 5), weightBasis: { kind: 'barWeight' } },
+			{ ...set(1, 5), weightBasis: { kind: 'fixed', weight: 12 } },
+		];
+		const saved = start(def);
+		const refreshed = refreshCycleSession(saved, [
+			{ ...bench, topSetWeight: 200, backoffWeight: 150, trainingMax: 250, barWeight: 35 },
+			{ ...squat, topSetWeight: 300 },
+		]);
+		expect(refreshed.workout.exercises[0].sets.map((set) => set.weight)).toEqual([200, 150, 190, 250, 150, 35, 12]);
 	});
 });
 

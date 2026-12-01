@@ -4,6 +4,7 @@ import type { ComputedSet, ComputedExercise, PreviousSetData, SetResult, SetType
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { saveDraft } from '../hooks/useWorkoutDraft.js';
 import { useRestTimer, resolveTimerExercise, formatElapsed } from '../hooks/useRestTimer.js';
+import { refreshDefaultResults } from '../model/cycles.js';
 
 interface WorkoutViewProps {
 	workout: Workout;
@@ -95,6 +96,12 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 	const [addedExercises, setAddedExercises] = useState<ComputedExercise[]>([]);
 	const [showExercisePicker, setShowExercisePicker] = useState(false);
 	const restTimer = useRestTimer();
+	const previousWorkoutRef = useRef(workout);
+	useEffect(() => {
+		const previous = previousWorkoutRef.current;
+		previousWorkoutRef.current = workout;
+		if (previous !== workout) setResults((current) => refreshDefaultResults(previous, workout, current));
+	}, [workout]);
 
 	/** The full exercise list: planned exercises + any user-added ones. */
 	const allExercises = [...workout.exercises, ...addedExercises];

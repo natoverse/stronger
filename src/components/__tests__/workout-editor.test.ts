@@ -392,6 +392,24 @@ describe('fromEditable', () => {
 			expect(draft).toEqual(before);
 		});
 
+		it('recalculates the same editor draft from updated top-set and training-max library settings', () => {
+			const draft = toEditable(definition());
+			const sets = draft.cycle!.weeks[0].exposures[0].exercises[0].sets;
+			sets[1].weightBasis = { kind: 'trainingMax' };
+			const original = structuredClone(draft);
+			const render = (configs: LiftConfig[]) => renderToStaticMarkup(createElement(CyclePreview, { workout: draft, configs }));
+			const before = render([{ ...config, trainingMax: 250 }]);
+			expect(before).toContain('8 × 140 lbs');
+			expect(before).toContain('8 × 175 lbs');
+			const after = render([{ ...config, topSetWeight: 300, trainingMax: 400 }]);
+			expect(after).toContain('8 × 210 lbs');
+			expect(after).toContain('8 × 280 lbs');
+			expect(after).toContain('6 × 225 lbs');
+			expect(after).toContain('5 × 240 lbs');
+			expect(after).not.toContain('8 × 140 lbs');
+			expect(draft).toEqual(original);
+		});
+
 		it('renders every week compactly with ordered reps, weights, set types and AMRAP', () => {
 			const draft = toEditable(definition());
 			const sets = draft.cycle!.weeks[0].exposures[0].exercises[0].sets;
@@ -574,7 +592,7 @@ describe('fromEditable', () => {
 			const markup = renderToStaticMarkup(createElement(WorkoutEditor, {
 				existing: definition(), allDefinitions: [], configs: [config], onSave: () => {}, onCancel: () => {},
 			}));
-			for (const text of ['Progression baseline', 'Training Max (TM)', 'Duplicate week', 'Copy week from', 'Preview cycle', 'Pending prescriptions and unfinished sessions stay frozen', 'Each program week contains one workout', 'Use separate cycles for additional weekly workouts']) {
+			for (const text of ['Progression baseline', 'Training Max (TM)', 'Duplicate week', 'Copy week from', 'Preview cycle', 'Weights always use the latest exercise-library settings', 'Each program week contains one workout', 'Use separate cycles for additional weekly workouts']) {
 				expect(markup).toContain(text);
 			}
 			expect(markup).not.toMatch(/Within-week|Session name|Add session|Duplicate session|Copy session|Move session|Delete session|Preview session/);

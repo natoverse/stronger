@@ -138,6 +138,14 @@ These decisions supersede the earlier within-week exposure requirements and the 
 - The builder's collapsed preview opens the entire cycle in programming order, independent of the selected editing week. Each week lists its exercises and ordered sets as set type and reps × resolved weight, including ranges and AMRAP (+), without percentages or weight-basis labels.
 - Resolve every week from current shared inputs and existing rounding/minimum settings, without advancing progression or changing frozen snapshots. Show actionable errors for an incomplete week without hiding other valid weeks.
 
+### Live exercise-library weights — 2026-11-30
+
+- Supersedes the earlier frozen-input policy: editor previews, pending workout cards, new sessions, and resumed unfinished sessions always calculate weights from the latest exercise-library settings, including top set, backoff, explicit/default TM, cross-references, bar weight, increments, rounding, and minimums.
+- Keep each pending iteration's prescribed sets, percentages, exercise identities, and stage order unchanged. Updating shared weights does not restart a cycle, advance a week, or require Discard Workout / Reset Cycle. Fixed-weight prescriptions remain exact. Changes to program structure still apply on the next iteration or an explicit reset.
+- Refresh saved local and Firestore drafts on resume, retaining session identity, revision, start time, calendar occurrence, session-added exercises/sets, and recorded results. Refresh untouched uncompleted weight defaults; preserve completed results and custom working weights. Apply the same target refresh if shared settings reload while execution is open.
+- Persist refreshed session context for finish/reload/offline recovery, and use current calculation inputs for subsequent progression proposals. Completed historical sessions and prior actual results remain unchanged. Missing/invalid library references block recalculation with actionable errors rather than silently using an old snapshot.
+- Regression coverage includes mid-iteration TM/default-TM changes, current cross-reference and rounding inputs, editor preview refresh, resumed target/default updates, retained stage and session identity, preserved actual/custom results and additions, and invalid current inputs.
+
 ## Notes
 
 - Aligns with the manifesto's phone-first, data-driven plans rather than protocol-specific application logic.

@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Workout, LiftConfig, SetResult, ComputedSet, PreviousSetData, ProgressionProposal, DayFlags, DayFlagEntry, WorkoutScheduleEntry, CardioActivity, AppSettings, AppBooleanSettingKey, AppNumericSettingKey, GarminWellnessEntry } from './model/index.js';
 import { REST_ID } from './model/index.js';
 import type { CycleProgress, CycleSessionSnapshot } from './model/types.js';
-import { createCycleSession, discardCycleSession, finishCycle, previewCycles, resetCycleSession } from './model/cycles.js';
+import { createCycleSession, discardCycleSession, finishCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, resetCycleSession } from './model/cycles.js';
 import { getTrainingMax } from './model/training-max.js';
 import type { BaselineUpdate, CycleFinish } from './model/cycles.js';
 import { createScheduleOpportunity, scheduleOccurrenceId } from './model/schedule.js';
@@ -417,12 +417,17 @@ function AppContent() {
       if (restored && previous && restored.progress.revision !== previous.revision) {
         throw new Error('This saved workout no longer matches current cycle progress. Your draft is preserved; it cannot overwrite a newer local session.');
       }
-      const snapshot = restored ?? createCycleSession(definition, configs, previous, {
-        roundWarmupPlateMath: roundWarmupPlateMathRef.current, occurrenceId,
-      });
+      const options = { roundWarmupPlateMath: roundWarmupPlateMathRef.current, occurrenceId };
+      const snapshot = restored ? refreshCycleSession(restored, configs, options)
+        : createCycleSession(definition, configs, previous, options);
       const draft = useRemote ? remote : local;
       const now = draft?.startTime || new Date().toISOString();
-      const results = draft?.results ?? [];
+      const executionWorkout = restored
+        ? refreshExecutionWorkout(restored.workout, snapshot.workout, draft?.executionWorkout ?? restored.workout)
+        : snapshot.workout;
+      const results = restored
+        ? refreshDefaultResults(draft?.executionWorkout ?? restored.workout, executionWorkout, draft?.results ?? [])
+        : draft?.results ?? [];
       if (!restored) {
         const updated = [...cycleProgressRef.current.filter((item) => item.workoutId !== workout.id), snapshot.progress];
         cycleProgressRef.current = updated;
@@ -431,17 +436,22 @@ function AppContent() {
         cycleDraftsRef.current = [...cycleDraftsRef.current.filter((item) => item.workout.id !== workout.id), { ...snapshot, startTime: now }];
         saveDraft({ workoutId: workout.id, startTime: now, results, snapshot }, uid);
         if (firebaseUid) void queueSessionMutation(`cycle:${workout.id}`, () => writeCycleStart(firebaseUid, { ...snapshot, startTime: now })).catch((error) => setDataLoadError(String(error)));
-      } else if (useRemote) {
-        saveDraft({
-          workoutId: workout.id, startTime: now, results, snapshot,
-          draftVersion: remote?.draftVersion ?? 0,
-          ...(remote?.executionWorkout ? { executionWorkout: remote.executionWorkout } : {}),
+      } else {
+        const draftVersion = saveDraft({
+          workoutId: workout.id, startTime: now, results, snapshot, executionWorkout,
+          draftVersion: (draft?.draftVersion ?? 0) + 1,
         }, uid);
+        const refreshed = { ...snapshot, startTime: now, results, executionWorkout, draftVersion };
+        cycleDraftsRef.current = [...cycleDraftsRef.current.filter((item) => item.workout.id !== workout.id), refreshed];
+        if (firebaseUid) {
+          void queueSessionMutation(`cycle:${workout.id}`, () => writeCycleDraftResults(firebaseUid, refreshed, results, now, executionWorkout))
+            .catch((error) => setDataLoadError(String(error)));
+        }
       }
       setStartTime(now);
       setDraftResults(results.length ? results : null);
       setActiveSnapshot(snapshot);
-      setActiveWorkout(draft?.executionWorkout ?? snapshot.workout);
+      setActiveWorkout(executionWorkout);
       setPreviousSets(null);
       setFinishError(null);
       setResetError(null);
@@ -459,6 +469,22 @@ function AppContent() {
       void queueSessionMutation(`cycle:${workout.id}`, () => writeCycleDraftResults(firebaseUid, { ...activeSnapshot, draftVersion }, results, startTime, workout));
     }
   }, [activeSnapshot, startTime, firebaseUid, queueSessionMutation]);
+
+  useEffect(() => {
+    if (!activeSnapshot || !activeWorkout || pendingFinish) return;
+    const unchanged = activeSnapshot.progress.exercises.every((item) =>
+      JSON.stringify(item.configs) === JSON.stringify(configs)
+      && item.roundWarmupPlateMath === appSettings.roundWarmupPlateMath);
+    if (unchanged) return;
+    try {
+      const snapshot = refreshCycleSession(activeSnapshot, configs, appSettings);
+      const workout = refreshExecutionWorkout(activeSnapshot.workout, snapshot.workout, activeWorkout);
+      setActiveSnapshot(snapshot);
+      setActiveWorkout(workout);
+    } catch (error) {
+      setDataLoadError(error instanceof Error ? error.message : String(error));
+    }
+  }, [activeSnapshot, activeWorkout, pendingFinish, configs, appSettings.roundWarmupPlateMath]);
 
   const handleFinish = useCallback(
     (workout: Workout, results: SetResult[][]) => {
