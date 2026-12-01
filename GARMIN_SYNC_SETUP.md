@@ -16,18 +16,18 @@ the account that uses the deployed Stronger application.
 
 ## Get or renew Garmin tokens
 
-Use a private [GitHub Codespace](https://github.com/codespaces) for this
-repository. This is a one-time authentication step, not an application
-development setup. You need permission to update this repository's Actions
-secrets. Never put your Garmin password or MFA code in workflow inputs, secrets,
+Run these Bash commands on your own machine with Python 3.12 or newer.
+No repository checkout or GitHub CLI is needed. Use the same terminal for all
+steps. Never put your Garmin password or MFA code in workflow inputs, secrets,
 chat, or source files.
 
-1. In the Codespace terminal, create an isolated authentication environment:
+1. Create an isolated authentication environment:
 
    ```bash
    export GARMIN_AUTH_DIR="$(mktemp -d)"
    python3 -m venv "$GARMIN_AUTH_DIR/venv"
-   "$GARMIN_AUTH_DIR/venv/bin/python" -m pip install -r scripts/requirements.txt
+   "$GARMIN_AUTH_DIR/venv/bin/python" -m pip install \
+     "garminconnect>=0.3.4" "curl_cffi>=0.15.0"
    ```
 
 2. Log in interactively. Enter your Garmin email, password, and MFA code if
@@ -58,31 +58,33 @@ chat, or source files.
    without credentials, matching the workflows. If login fails, stop here; do
    not replace the existing secret.
 
-3. Upload the JSON file directly to the repository secret without printing it:
+3. Print the saved JSON so you can copy it:
 
    ```bash
-   gh secret set GARMIN_TOKENS --repo natoverse/stronger \
-     < "$GARMIN_AUTH_DIR/tokens/garmin_tokens.json"
+   cat "$GARMIN_AUTH_DIR/tokens/garmin_tokens.json"
+   printf '\n'
    ```
 
-   If the Codespace token lacks permission to manage secrets, use an authorized
-   GitHub session at **Settings -> Secrets and variables -> Actions ->
+   Open this repository's **Settings -> Secrets and variables -> Actions ->
    GARMIN_TOKENS -> Update** (or **New repository secret** for initial setup).
-   Paste the entire JSON file as the value, not its path or a base64 encoding.
-   Treat the file like a password; do not commit it or share it in logs.
+   Paste the entire JSON object as the value, not its path or a base64 encoding.
+   Treat the output like a password: do not share it in chat, screenshots, or
+   logs, and do not commit the file.
 
 4. Run **Actions -> Garmin Activity Sync -> Run workflow** and **Actions ->
    Garmin Wellness Sync -> Run workflow** on `main`. Leave backfill disabled
    for this check. Confirm both runs pass their Garmin sync steps; no Firebase
    secret changes are needed for token renewal.
 
-5. After uploading successfully, remove the token file and delete the temporary
-   Codespace when finished:
+5. After uploading successfully, remove the token file:
 
    ```bash
    rm -- "$GARMIN_AUTH_DIR/tokens/garmin_tokens.json"
    unset GARMIN_AUTH_DIR
    ```
+
+   Clear your clipboard and terminal scrollback when finished. The isolated
+   Python environment remains in the temporary directory until system cleanup.
 
 Repeat these steps if Garmin rejects the saved session with HTTP `401` or the
 refresh token expires or is revoked. Scheduled jobs have no Garmin password or
