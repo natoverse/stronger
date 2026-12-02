@@ -146,6 +146,15 @@ These decisions supersede the earlier within-week exposure requirements and the 
 - Persist refreshed session context for finish/reload/offline recovery, and use current calculation inputs for subsequent progression proposals. Completed historical sessions and prior actual results remain unchanged. Missing/invalid library references block recalculation with actionable errors rather than silently using an old snapshot.
 - Regression coverage includes mid-iteration TM/default-TM changes, current cross-reference and rounding inputs, editor preview refresh, resumed target/default updates, retained stage and session identity, preserved actual/custom results and additions, and invalid current inputs.
 
+### Recovering incompatible saved drafts — 2026-12-01
+
+- Select a session compatible with current cycle progress before comparing edit versions. A stale local copy or rejected-write recovery must not hide a compatible Firestore draft; retain distinct session candidates until selection. Completed session drafts remain ineligible for resume.
+- If no compatible draft exists, or different session identities claim the same current revision, show a workout-specific recovery screen rather than the application-wide Retry / Sign out error. Offer Back to workouts without changing data and a confirmed “Discard saved draft and start new” action.
+- A new session replaces only that workout's unfinished drafts/results. Resolve its exercises from current cycle progress and current shared weights: do not restart weeks, erase completed history, change exercise settings, or affect other workouts. Retain the requested calendar occurrence, if any.
+- Advance the replacement revision beyond current progress and all replaced snapshots so old copies cannot finish against it. Validate the replacement before clearing any local draft; invalid prescriptions leave the recovery screen and saved data intact with an actionable error.
+- Save replacement progress and draft together through the durable offline write path. Once acknowledged, supersede rejected start/draft/finish/reset/discard records for the abandoned sessions, including other rejected recoveries for this workout, so reload does not resurrect discarded drafts. Preserve unrelated pending changes and retain the replacement draft if its write is rejected.
+- Tests cover compatible remote selection, newest edits within one session, ambiguous or stale revisions, current-stage preservation, revision invalidation, scoped storage/supersession, confirmed discard, cancellation, and reload after recovery.
+
 ## Notes
 
 - Aligns with the manifesto's phone-first, data-driven plans rather than protocol-specific application logic.

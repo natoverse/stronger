@@ -257,6 +257,23 @@ export function createCycleSession(
 	};
 }
 
+/** Replace conflicting drafts at current progress, with a revision newer than every abandoned copy. */
+export function replaceCycleSession(
+	definition: WorkoutDefinition,
+	configs: LiftConfig[],
+	previous: CycleProgress | undefined,
+	drafts: CycleSessionSnapshot[],
+	options: { roundWarmupPlateMath?: boolean; occurrenceId?: string } = {},
+	createId: () => string = () => crypto.randomUUID(),
+): CycleSessionSnapshot {
+	if (drafts.some((draft) => draft.workout.id !== definition.id)) throw new Error('Saved drafts belong to a different workout.');
+	const progress: CycleProgress = {
+		...(previous ?? { workoutId: definition.id, exercises: [] }),
+		revision: Math.max(previous?.revision ?? 0, ...drafts.map((draft) => draft.progress.revision)),
+	};
+	return createCycleSession(definition, configs, progress, options, createId);
+}
+
 /** Recalculate a saved session without changing its identity, stage, or prescriptions. */
 export function refreshCycleSession(
 	snapshot: CycleSessionSnapshot,

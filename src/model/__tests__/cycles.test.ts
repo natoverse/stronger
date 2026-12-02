@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutDefinition } from '../../data/sample-workouts.js';
-import { createCycleSession, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, resetCycleSession, validateCycle, workoutFromProgress } from '../cycles.js';
+import { createCycleSession, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, validateCycle, workoutFromProgress } from '../cycles.js';
+import { selectCycleDraft } from '../cycle-drafts.js';
 import { computeSetWeight } from '../compute.js';
 import { computeProgression } from '../progression.js';
 import { findPreviousWorkoutSets, buildLogRow } from '../logs.js';
@@ -636,6 +637,56 @@ describe('discarding an unfinished session', () => {
 		const again = start(edited, [bench, squat], released);
 		expect(again.workout.exercises.map((exercise) => exercise.cycleStage?.week)).toEqual([2, 1]);
 		expect(again.workout.exercises[1].sets[0].weight).toBe(150);
+	});
+
+	describe('recovering incompatible cycle drafts', () => {
+		it('chooses a compatible saved session over stale local content, then its newest edit version', () => {
+			const stale = { ...start(), draftVersion: 99 };
+			const current = { ...start(definition(), [bench, squat], stale.progress), draftVersion: 1 };
+			const edited = { ...current, draftVersion: 2 };
+			expect(selectCycleDraft([stale, current, edited], current.progress)).toEqual({ draft: edited, conflict: false });
+		});
+
+		it('requires explicit recovery for stale revisions or ambiguous current sessions and ignores completed drafts', () => {
+			const stale = start();
+			expect(selectCycleDraft([stale], { ...stale.progress, revision: 3 })).toEqual({ conflict: true });
+			const competing = { ...stale, id: 'another-session' };
+			expect(selectCycleDraft([stale, competing], stale.progress)).toEqual({ conflict: true });
+			expect(selectCycleDraft([stale], { ...stale.progress, lastSessionId: stale.id })).toEqual({ conflict: false });
+		});
+
+		it('replaces drafts at current mixed stages, invalidates every abandoned revision, and leaves history untouched', () => {
+			const first = start();
+			const results = completed(first);
+			results[1][0].completed = false;
+			const current = finishCycle(first, results).progress;
+			const before = structuredClone(current);
+			const stale = structuredClone(first);
+			stale.id = 'uncommitted-session';
+			stale.progress.revision = 8;
+			const replacement = replaceCycleSession(
+				definition(), [{ ...bench, trainingMax: 250 }, squat], current, [first, stale],
+				{ occurrenceId: 'new-appointment' }, ids,
+			);
+			expect(replacement.id).not.toBe(first.id);
+			expect(replacement.progress.revision).toBe(9);
+			expect(replacement.occurrenceId).toBe('new-appointment');
+			expect(replacement.workout.exercises.map((exercise) => exercise.cycleStage?.week)).toEqual([2, 1]);
+			expect(replacement.workout.exercises.map((exercise) => exercise.cycleStage?.iteration)).toEqual([1, 1]);
+			expect(replacement.workout.exercises[0].sets[0].weight).toBe(175);
+			expect(() => finishCycle(stale, results, replacement.progress)).toThrow('current cycle progress');
+			expect(current).toEqual(before);
+			expect(first.progress.exercises[0].cursor).toBe(0);
+		});
+
+		it('validates replacement inputs before any saved state can be discarded', () => {
+			const stale = start();
+			const before = structuredClone(stale);
+			expect(() => replaceCycleSession(definition(), [], stale.progress, [stale])).toThrow('existing exercise');
+			expect(() => replaceCycleSession({ ...definition(), id: 'other' }, [bench, squat], undefined, [stale]))
+				.toThrow('different workout');
+			expect(stale).toEqual(before);
+		});
 	});
 
 	describe('resetting an unfinished cycle', () => {

@@ -438,12 +438,15 @@ export async function readCycleDrafts(
 		...context,
 		...(results ? { results: results.map((exercise) => exercise.sets) } : {}),
 	}))
-	const drafts = new Map(stored.map((item) => [item.workout.id, item]))
+	const draftKey = (item: StoredCycleDraft) => `${item.workout.id}:${item.id}`
+	const drafts = new Map(stored.map((item) => [draftKey(item), item]))
 	for (const item of recovery) {
 		if (!item.id || !item.workout?.id || item.progress?.workoutId !== item.workout.id) continue
-		const existing = drafts.get(item.workout.id)
-		if (existing?.id === item.id && (existing.draftVersion ?? 0) > (item.draftVersion ?? 0)) continue
-		drafts.set(item.workout.id, item)
+		const existing = drafts.get(draftKey(item))
+		if (existing && (existing.progress.revision > item.progress.revision
+			|| (existing.progress.revision === item.progress.revision
+				&& (existing.draftVersion ?? 0) > (item.draftVersion ?? 0)))) continue
+		drafts.set(draftKey(item), item)
 	}
 	return [...drafts.values()]
 }
@@ -494,10 +497,23 @@ function restoreRecoveryDraft(uid: string, snapshot: StoredCycleDraft): void {
 	}, uid)
 }
 
-export async function writeCycleStart(uid: string, snapshot: StoredCycleDraft): Promise<void> {
+export async function writeCycleStart(
+	uid: string,
+	snapshot: StoredCycleDraft,
+	replacedSessionIds: string[] = [],
+): Promise<void> {
 	validateCycleSnapshot(snapshot)
 	const frozen = recoveryDraft(uid, snapshot)
 	const workoutId = idPart(snapshot.workout.id)
+	const abandoned = new Set(replacedSessionIds)
+	if (abandoned.size) {
+		for (const draft of await readFailedMutationRecoveries<StoredCycleDraft>(uid)) {
+			if (draft.workout?.id === snapshot.workout.id && draft.id) abandoned.add(draft.id)
+		}
+	}
+	abandoned.delete(snapshot.id)
+	const supersedes = [...abandoned].flatMap((id) =>
+		['cycleStart', 'cycleDraft', 'cycleFinish', 'cycleReset', 'cycleDiscard'].map((key) => `${key}:${id}`))
 	await trackMutation(uid, `cycleStart:${snapshot.id}`, () => {
 		const batch = writeBatch(firestore)
 		batch.set(doc(userCollection(uid, 'cycleProgress'), workoutId), frozen.progress)
@@ -507,6 +523,7 @@ export async function writeCycleStart(uid: string, snapshot: StoredCycleDraft): 
 		receipt: { path: ['users', uid, 'workoutDrafts', workoutId], field: 'id', value: snapshot.id },
 		recovery: frozen,
 		onRejected: () => restoreRecoveryDraft(uid, frozen),
+		...(supersedes.length ? { supersedes } : {}),
 	})
 }
 

@@ -149,6 +149,36 @@ describe('cycle storage', () => {
 		expect((await readCycleDrafts('alice'))[0].draftVersion).toBe(3)
 	})
 
+	it('keeps distinct recovery sessions instead of hiding a compatible stored draft', async () => {
+		const current = makeSnapshot()
+		current.progress.revision = 3
+		const failed = { ...makeSnapshot(), id: 'old-session', draftVersion: 99 }
+		state.cache.set('/users/alice/workoutDrafts', [current])
+		state.recoveries = [failed]
+		expect(await readCycleDrafts('alice')).toEqual([current, failed])
+	})
+
+	it('supersedes only abandoned workout recoveries when saving replacement progress and draft together', async () => {
+		const snapshot = makeSnapshot()
+		const replacement = { ...makeSnapshot(), id: 'replacement', progress: { ...snapshot.progress, revision: 4 } }
+		state.recoveries = [
+			{ ...snapshot, id: 'older-rejection' },
+			{ ...makeSnapshot(), id: 'unrelated', workout: { ...snapshot.workout, id: 'other' } },
+		]
+		await writeCycleStart('alice', replacement, [snapshot.id])
+		expect(state.commits[0]).toEqual([
+			{ type: 'set', path: '/users/alice/cycleProgress/531', data: replacement.progress },
+			{ type: 'set', path: '/users/alice/workoutDrafts/531', data: replacement },
+		])
+		const options = vi.mocked(trackMutation).mock.calls[0][3]
+		expect(options?.supersedes).toEqual(expect.arrayContaining([
+			'cycleStart:session-1', 'cycleDraft:session-1', 'cycleFinish:session-1',
+			'cycleStart:older-rejection', 'cycleDraft:older-rejection',
+		]))
+		expect(options?.supersedes?.some((key) => /unrelated|replacement/.test(key))).toBe(false)
+		expect(options?.recovery).toEqual(replacement)
+	})
+
 	it('atomically freezes the start without changing its revision and retries byte-identically', async () => {
 		const snapshot = makeSnapshot()
 		await writeCycleStart('alice', snapshot)

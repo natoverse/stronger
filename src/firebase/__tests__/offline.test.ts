@@ -110,6 +110,30 @@ describe('durable mutation acknowledgments', () => {
 		})
 	})
 
+	it('does not resurrect explicitly abandoned cycle recoveries after replacement and reload', async () => {
+		vi.stubGlobal('navigator', { onLine: false })
+		const offline = await import('../offline.ts')
+		await offline.setActiveSyncUser('alice')
+		for (const key of ['cycleStart:old', 'cycleDraft:old', 'settings']) {
+			await offline.trackMutation('alice', key, async () => { throw new Error('Rejected earlier') }, {
+				recovery: { id: key },
+			})
+		}
+		await vi.waitFor(() => {
+			const items = JSON.parse(localStorage.getItem('stronger-offline:alice')!)
+			expect(items.filter((item: { status: string }) => item.status === 'failed')).toHaveLength(3)
+		})
+		await offline.trackMutation('alice', 'cycleStart:new', async () => undefined, {
+			recovery: { id: 'new' }, supersedes: ['cycleStart:old', 'cycleDraft:old'],
+		})
+		await vi.waitFor(async () => {
+			expect(await offline.readFailedMutationRecoveries('alice')).toEqual([{ id: 'settings' }])
+		})
+		vi.resetModules()
+		const reloaded = await import('../offline.ts')
+		expect(await reloaded.readFailedMutationRecoveries('alice')).toEqual([{ id: 'settings' }])
+	})
+
 	it.each([true, false])('verifies a queued cycle receipt after reload (committed=%s)', async (committed) => {
 		vi.stubGlobal('navigator', { onLine: false })
 		const offline = await import('../offline.ts')

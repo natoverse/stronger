@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Workout, LiftConfig, SetResult, ComputedSet, PreviousSetData, ProgressionProposal, DayFlags, DayFlagEntry, WorkoutScheduleEntry, CardioActivity, AppSettings, AppBooleanSettingKey, AppNumericSettingKey, GarminWellnessEntry } from './model/index.js';
 import { REST_ID } from './model/index.js';
 import type { CycleProgress, CycleSessionSnapshot } from './model/types.js';
-import { createCycleSession, discardCycleSession, finishCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, resetCycleSession } from './model/cycles.js';
+import { createCycleSession, discardCycleSession, finishCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession } from './model/cycles.js';
+import { selectCycleDraft } from './model/cycle-drafts.js';
 import { getTrainingMax } from './model/training-max.js';
 import type { BaselineUpdate, CycleFinish } from './model/cycles.js';
 import { createScheduleOpportunity, scheduleOccurrenceId } from './model/schedule.js';
@@ -81,6 +82,8 @@ function AppContent() {
   const finishSavingRef = useRef(false);
   const [finishError, setFinishError] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [draftConflict, setDraftConflict] = useState<{ workout: Workout; occurrenceId?: string } | null>(null);
+  const [draftRecoveryError, setDraftRecoveryError] = useState<string | null>(null);
   const [previousSets, setPreviousSets] = useState<PreviousSetData[][] | null>(null);
   const [sessionReady, setSessionReady] = useState(mockMode);
   const [workouts, setWorkouts] = useState<Workout[]>(() => mockData?.workouts ?? []);
@@ -269,6 +272,8 @@ function AppContent() {
       cycleDraftsRef.current = [];
       setCycleProgress([]);
       setActiveSnapshot(null);
+      setDraftConflict(null);
+      setDraftRecoveryError(null);
     },
     [],
   );
@@ -327,6 +332,8 @@ function AppContent() {
     cycleDraftsRef.current = [];
     setCycleProgress([]);
     setActiveSnapshot(null);
+    setDraftConflict(null);
+    setDraftRecoveryError(null);
     setActiveWorkout(null);
     setPreviousSets(null);
     setWorkouts([]);
@@ -399,7 +406,7 @@ function AppContent() {
     [logRows],
   );
 
-  const handleSelectWorkout = useCallback((workout: Workout, occurrenceId?: string) => {
+  const handleSelectWorkout = useCallback((workout: Workout, occurrenceId?: string, discardSaved = false) => {
     try {
       const uid = firebaseUid ?? 'mock';
       const definition = definitions.find((item) => item.id === workout.id);
@@ -410,17 +417,25 @@ function AppContent() {
         clearDraft(uid, workout.id);
         local = null;
       }
-      const remote = cycleDraftsRef.current.find((item) => item.workout.id === workout.id);
-      const useRemote = remote && (!local?.snapshot || (remote.id === local.snapshot.id
-        && (remote.draftVersion ?? 0) > (local.draftVersion ?? 0)));
-      const restored = useRemote ? remote : local?.snapshot ?? remote;
-      if (restored && previous && restored.progress.revision !== previous.revision) {
-        throw new Error('This saved workout no longer matches current cycle progress. Your draft is preserved; it cannot overwrite a newer local session.');
+      const candidates: StoredCycleDraft[] = [
+        ...(local?.snapshot ? [{
+          ...local.snapshot, results: local.results, startTime: local.startTime,
+          draftVersion: local.draftVersion, executionWorkout: local.executionWorkout,
+        }] : []),
+        ...cycleDraftsRef.current.filter((item) => item.workout.id === workout.id),
+      ];
+      const selected = selectCycleDraft(candidates, previous);
+      if (selected.conflict && !discardSaved) {
+        setDraftConflict({ workout, occurrenceId });
+        setDraftRecoveryError(null);
+        return;
       }
+      const restored = discardSaved ? undefined : selected.draft;
       const options = { roundWarmupPlateMath: roundWarmupPlateMathRef.current, occurrenceId };
       const snapshot = restored ? refreshCycleSession(restored, configs, options)
-        : createCycleSession(definition, configs, previous, options);
-      const draft = useRemote ? remote : local;
+        : discardSaved ? replaceCycleSession(definition, configs, previous, candidates, options)
+          : createCycleSession(definition, configs, previous, options);
+      const draft = discardSaved ? undefined : restored ?? (!local?.snapshot ? local : undefined);
       const now = draft?.startTime || new Date().toISOString();
       const executionWorkout = restored
         ? refreshExecutionWorkout(restored.workout, snapshot.workout, draft?.executionWorkout ?? restored.workout)
@@ -429,13 +444,21 @@ function AppContent() {
         ? refreshDefaultResults(draft?.executionWorkout ?? restored.workout, executionWorkout, draft?.results ?? [])
         : draft?.results ?? [];
       if (!restored) {
+        if (discardSaved) {
+          clearDraft(uid, workout.id);
+          clearTimerSentinel();
+        }
         const updated = [...cycleProgressRef.current.filter((item) => item.workoutId !== workout.id), snapshot.progress];
         cycleProgressRef.current = updated;
         cycleMutationVersionRef.current += 1;
         setCycleProgress(updated);
         cycleDraftsRef.current = [...cycleDraftsRef.current.filter((item) => item.workout.id !== workout.id), { ...snapshot, startTime: now }];
         saveDraft({ workoutId: workout.id, startTime: now, results, snapshot }, uid);
-        if (firebaseUid) void queueSessionMutation(`cycle:${workout.id}`, () => writeCycleStart(firebaseUid, { ...snapshot, startTime: now })).catch((error) => setDataLoadError(String(error)));
+        if (firebaseUid) {
+          const replacedIds = discardSaved ? candidates.map((item) => item.id) : [];
+          void queueSessionMutation(`cycle:${workout.id}`, () => writeCycleStart(firebaseUid, { ...snapshot, startTime: now }, replacedIds))
+            .catch((error) => setDataLoadError(String(error)));
+        }
       } else {
         const draftVersion = saveDraft({
           workoutId: workout.id, startTime: now, results, snapshot, executionWorkout,
@@ -455,10 +478,15 @@ function AppContent() {
       setPreviousSets(null);
       setFinishError(null);
       setResetError(null);
+      setDraftConflict(null);
+      setDraftRecoveryError(null);
+      setDataLoadError(null);
       navigateTo({ view: 'workout', workoutId: workout.id });
       if (firebaseUid) void loadPreviousSets(firebaseUid, workout.id, snapshot);
     } catch (error) {
-      setDataLoadError(error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      if (discardSaved) setDraftRecoveryError(message);
+      else setDataLoadError(message);
     }
   }, [firebaseUid, loadPreviousSets, navigateTo, definitions, configs, queueSessionMutation]);
 
@@ -1920,6 +1948,38 @@ function AppContent() {
           onConnected={handleConnected}
           onDisconnected={handleDisconnected}
         />
+      </>
+    );
+  }
+
+  if (draftConflict) {
+    return (
+      <>
+        <GoogleAuth
+          onConnected={handleConnected}
+          onDisconnected={handleDisconnected}
+          hideConnectedUi
+        />
+        <div className="auth-screen">
+          <h1 className="app-title">Recover {draftConflict.workout.name}</h1>
+          <p className="auth-error">This saved workout does not match current cycle progress.</p>
+          <p className="subtitle">
+            Start a new workout from your current cycle position using the latest exercise weights.
+            This replaces unfinished drafts for this workout only. Completed history, other workouts,
+            and exercise settings are not changed.
+          </p>
+          {draftRecoveryError && <p className="auth-error" role="alert">{draftRecoveryError}</p>}
+          <button className="btn-primary" onClick={() => {
+            if (window.confirm(`Discard unfinished results for ${draftConflict.workout.name} and start a new workout? Completed history and current cycle position will be kept.`)) {
+              handleSelectWorkout(draftConflict.workout, draftConflict.occurrenceId, true);
+            }
+          }}>Discard saved draft and start new</button>
+          <button className="btn-link" onClick={() => {
+            setDraftConflict(null);
+            setDraftRecoveryError(null);
+            navigateTo({ view: 'list' });
+          }}>Back to workouts</button>
+        </div>
       </>
     );
   }

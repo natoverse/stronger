@@ -295,6 +295,71 @@ test('refresh cycle weights from the library in previews, next weeks, and resume
 	expect(refreshed.results.map((sets: Array<{ actualWeight: number }>) => sets.map((set) => set.actualWeight))).toEqual([[200, 123, 400]])
 })
 
+test('resume a compatible workout instead of a stale local revision', async ({ page }) => {
+	await page.goto('?mock=1#/workout/mock-upper')
+	await expect(page.getByRole('heading', { name: 'Upper Strength', exact: true })).toBeVisible()
+	const key = 'stronger_workout_draft:mock:mock-upper'
+	const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)
+	await page.getByRole('button', { name: 'Back', exact: true }).click()
+	await page.evaluate((key) => {
+		const draft = JSON.parse(localStorage.getItem(key)!)
+		draft.snapshot.progress.revision += 5
+		draft.draftVersion = 99
+		localStorage.setItem(key, JSON.stringify(draft))
+		window.location.hash = '/workout/mock-upper'
+	}, key)
+	await expect(page.getByRole('heading', { name: 'Upper Strength', exact: true })).toBeVisible()
+	const resumed = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)
+	expect(resumed.snapshot.id).toBe(saved.snapshot.id)
+	expect(resumed.snapshot.progress.revision).toBe(saved.snapshot.progress.revision)
+})
+
+test('recover a conflicting saved workout with cancellation, scoped discard, and reload', async ({ page }) => {
+	await page.goto('?mock=1#/workout/mock-upper')
+	await expect(page.getByRole('heading', { name: 'Upper Strength', exact: true })).toBeVisible()
+	for (const checkbox of await page.locator('.set-checkbox input').all()) await checkbox.check()
+	const key = 'stronger_workout_draft:mock:mock-upper'
+	const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)
+	await page.getByRole('button', { name: 'Finish', exact: true }).click()
+	await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+	const stale = await page.evaluate(({ key, draft }) => {
+		draft.snapshot.id = 'conflicting-session'
+		localStorage.setItem(key, JSON.stringify(draft))
+		localStorage.setItem('stronger_workout_draft:mock:mock-lower', 'unrelated-workout')
+		localStorage.setItem('stronger_workout_draft:other-user:mock-upper', 'unrelated-user')
+		window.location.hash = '/workout/mock-upper'
+		return draft
+	}, { key, draft: saved })
+	const heading = page.getByRole('heading', { name: 'Recover Upper Strength', exact: true })
+	const startFresh = page.getByRole('button', { name: 'Discard saved draft and start new', exact: true })
+	await expect(heading).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
+	await page.getByRole('button', { name: 'Back to workouts', exact: true }).click()
+	expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)).toEqual(stale)
+	await page.evaluate(() => { window.location.hash = '/workout/mock-upper' })
+	await expect(heading).toBeVisible()
+	page.once('dialog', (dialog) => dialog.dismiss())
+	await startFresh.click()
+	await expect(heading).toBeVisible()
+	expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)).toEqual(stale)
+	page.once('dialog', (dialog) => dialog.accept())
+	await startFresh.click()
+	await expect(page.getByRole('heading', { name: 'Upper Strength', exact: true })).toBeVisible()
+	await expect(page.locator('.set-checkbox input:checked')).toHaveCount(0)
+	const replacement = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)
+	expect(replacement.snapshot.id).not.toBe(stale.snapshot.id)
+	expect(replacement.snapshot.progress.revision).toBeGreaterThan(stale.snapshot.progress.revision)
+	expect(replacement.snapshot.workout.exercises[0].cycleStage.iteration).toBe(2)
+	expect(await page.evaluate(() => [
+		localStorage.getItem('stronger_workout_draft:mock:mock-lower'),
+		localStorage.getItem('stronger_workout_draft:other-user:mock-upper'),
+	])).toEqual(['unrelated-workout', 'unrelated-user'])
+	await page.reload()
+	await expect(page.getByRole('heading', { name: 'Upper Strength', exact: true })).toBeVisible()
+	const restored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)
+	expect(restored.snapshot.id).toBe(replacement.snapshot.id)
+})
+
 for (const view of views) {
 	test(`capture ${view.name}`, async ({ page }, testInfo) => {
 		await page.goto(`?mock=1#${view.hash}`)
