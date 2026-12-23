@@ -11,7 +11,7 @@ import type { ClearOptions, ClearResult } from './CalendarClear.js';
 import { addDateDays, DATE_WINDOW_INCREMENT_DAYS, initialFutureDayCount } from '../firebase/load-plan.js';
 import type { DateWindow } from '../firebase/store.js';
 import type { WorkoutDefinition } from '../data/sample-workouts.js';
-import { createScheduleOpportunity, formatCycleStage, pairScheduledSessions, scheduleOccurrenceId, workoutCycleLabels } from '../model/schedule.js';
+import { createScheduleOpportunity, formatCycleStage, pairScheduledSessions, scheduleOccurrenceId } from '../model/schedule.js';
 import { getActivityDate, type StravaActivity } from '../model/strava.js';
 
 interface CalendarViewProps {
@@ -1123,7 +1123,6 @@ export function CalendarView({
 											garminActivities,
 										);
 										const workout = workoutById.get(wid);
-										const cycleLabels = workout ? workoutCycleLabels(workout) : [];
 										const deleteKey = session ? sessionKeyStr(session) : null;
 										const isConfirming = deleteKey !== null && confirmDeleteKey === deleteKey;
 										const Icon = isRest ? Moon : isBlocker ? Ban : isCardio ? HeartPulse : Dumbbell;
@@ -1269,7 +1268,6 @@ export function CalendarView({
 														<Icon size={14} />
 														<span className="calendar-workout-name">
 															{displayName}
-															{cycleLabels.map((label, index) => <small key={index}><br />{label}</small>)}
 															{workout?.error && <small className="auth-error" role="alert">
 																<br />{workout.error} Check the workout and shared exercise settings before starting.
 															</small>}

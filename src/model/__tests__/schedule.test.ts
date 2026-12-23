@@ -142,7 +142,7 @@ describe('occurrence-aware schedule completion', () => {
 		expect(grouped.get('2026-09-21')).toHaveLength(2);
 	});
 
-	it('renders only the completed occurrence as completed in the calendar', () => {
+	it('shows calendar titles without cycle weeks and marks only the completed occurrence', () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date(2026, 8, 21, 12));
 		const entries: WorkoutScheduleEntry[] = ['first', 'second'].map((occurrenceId) => ({
@@ -160,7 +160,8 @@ describe('occurrence-aware schedule completion', () => {
 			}),
 		}));
 		expect(markup.match(/class="calendar-completed-bar"/g)).toHaveLength(1);
-		expect(markup).toContain('Week 2/4');
+		expect(markup.match(/class="calendar-workout-name">Squat cycle<\/span>/g)).toHaveLength(2);
+		expect(markup).not.toContain('Week 2/4');
 	});
 });
 

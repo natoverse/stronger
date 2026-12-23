@@ -155,6 +155,10 @@ These decisions supersede the earlier within-week exposure requirements and the 
 - Save replacement progress and draft together through the durable offline write path. Once acknowledged, supersede rejected start/draft/finish/reset/discard records for the abandoned sessions, including other rejected recoveries for this workout, so reload does not resurrect discarded drafts. Preserve unrelated pending changes and retain the replacement draft if its write is rejected.
 - Tests cover compatible remote selection, newest edits within one session, ambiguous or stale revisions, current-stage preservation, revision invalidation, scoped storage/supersession, confirmed discard, cancellation, and reload after recovery.
 
+### Calendar titles — 2026-12-23
+
+- Calendar entries show the workout title or its custom label, without cycle week or exercise stage labels. Upcoming dates do not predict which stage will be performed; opening an entry still resolves the next pending work, and home cards and session details still show stages.
+
 ## Notes
 
 - Aligns with the manifesto's phone-first, data-driven plans rather than protocol-specific application logic.
