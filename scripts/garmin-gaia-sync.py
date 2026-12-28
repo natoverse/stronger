@@ -21,13 +21,13 @@ import os
 import random
 import re
 import sys
-import tempfile
 import time
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+from garmin_auth import garmin_session
 DEFAULT_ACTIVITY_TYPES = "hiking,mountaineering"
 ELIGIBLE_TYPES = frozenset(DEFAULT_ACTIVITY_TYPES.split(","))
 ROLLING_DAYS = 4
@@ -55,17 +55,6 @@ class GaiaRateLimited(RuntimeError):
 
 class GaiaWriteRejected(GaiaRateLimited):
     """Raised after Gaia repeatedly rejects a write request."""
-
-
-def login_from_tokens(token_bundle):
-    """Return an authenticated Garmin client from a saved token bundle."""
-    from garminconnect import Garmin
-
-    token_dir = tempfile.mkdtemp(prefix="garmin-tokens-")
-    (Path(token_dir) / "garmin_tokens.json").write_text(token_bundle)
-    garmin = Garmin()
-    garmin.login(token_dir)
-    return garmin
 
 
 def parse_activity_types(value):
@@ -664,9 +653,6 @@ def main(argv=None):
     add_activity_types_argument(parser)
     args = parser.parse_args(argv)
 
-    garmin_tokens = os.environ.get("GARMIN_TOKENS")
-    if not garmin_tokens:
-        raise SystemExit("Missing GARMIN_TOKENS environment variable")
     session_id = os.environ.get("GAIA_SESSION_ID")
     folder_id = os.environ.get("GAIA_FOLDER_ID", "").strip()
     if not session_id:
@@ -685,14 +671,14 @@ def main(argv=None):
 
     print(f"Selected Garmin activity types: {', '.join(sorted(args.activity_types))}")
     print("Loading Garmin tokens...")
-    garmin = login_from_tokens(garmin_tokens)
-    summary, failures = run(
-        garmin,
-        Path(args.output_dir),
-        gaia=gaia,
-        folder_id=folder_id,
-        activity_types=args.activity_types,
-    )
+    with garmin_session() as garmin:
+        summary, failures = run(
+            garmin,
+            Path(args.output_dir),
+            gaia=gaia,
+            folder_id=folder_id,
+            activity_types=args.activity_types,
+        )
     print("Garmin-to-Gaia summary:")
     if not summary:
         print(

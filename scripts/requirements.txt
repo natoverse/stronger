@@ -9,7 +9,7 @@
 #                 redirect-SSRF fix (GHSA affecting < 0.15.0).
 # google-auth   – Google service-account OAuth for Firestore REST access.
 # requests      – HTTP client for Firestore REST calls.
-garminconnect>=0.3.4
+garminconnect>=0.3.23,<0.4
 curl_cffi>=0.15.0
 google-auth>=2.0.0
 requests>=2.32.2

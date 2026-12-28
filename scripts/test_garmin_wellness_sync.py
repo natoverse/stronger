@@ -266,7 +266,7 @@ def test_build_entry_combines_provider_metrics_without_positional_fields():
 
 def test_backfill_overwrites_existing_history_without_overwrite_flag():
     import sys
-    from unittest.mock import Mock, patch
+    from unittest.mock import MagicMock, patch
 
     dates = ["2021-01-01", "2021-01-02"]
     entries = [
@@ -276,7 +276,7 @@ def test_backfill_overwrites_existing_history_without_overwrite_flag():
         })
         for index, day in enumerate(dates)
     ]
-    requests = Mock()
+    requests = MagicMock()
     with (
         patch.dict(os.environ, {
             "GARMIN_TOKENS": "test-garmin",
@@ -285,7 +285,7 @@ def test_backfill_overwrites_existing_history_without_overwrite_flag():
         }),
         patch.dict(sys.modules, {"requests": requests}),
         patch.object(sys, "argv", ["garmin-wellness-sync.py", "--backfill"]),
-        patch.object(garmin_wellness_sync, "login_from_tokens"),
+        patch.object(garmin_wellness_sync, "garmin_session"),
         patch.object(garmin_wellness_sync, "get_firestore_access",
                      return_value=("test-project", "test-access")),
         patch.object(garmin_wellness_sync, "_date_range", return_value=dates) as date_range,
@@ -301,7 +301,7 @@ def test_backfill_overwrites_existing_history_without_overwrite_flag():
         read.assert_not_called()
         assert [call.args[1] for call in build.call_args_list] == dates
         merge.assert_called_once_with(
-            requests.Session.return_value, "test-project", "test-access",
+            requests.Session.return_value.__enter__.return_value, "test-project", "test-access",
             "test-user", "garminWellness", entries, "date", True, "date",
         )
 

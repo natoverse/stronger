@@ -7,12 +7,20 @@ GitHub Actions and writes directly to the Firebase user's Firestore tree.
 
 | Secret | Purpose |
 |---|---|
-| `GARMIN_TOKENS` | Saved `garminconnect` token bundle |
-| `FIREBASE_SERVICE_ACCOUNT_KEY` | Firebase administrative service-account JSON |
-| `FIREBASE_USER_ID` | Destination UID below `/users/{uid}` |
+| `GARMIN_TOKENS` | Initial or replacement `garminconnect` token bundle |
+| `FIREBASE_SERVICE_ACCOUNT_KEY` | Firebase administrative service-account JSON for the shared token store and data imports |
+| `FIREBASE_USER_ID` | UID for the shared token store and data imports |
 
 The service account needs **Cloud Datastore User** access. The UID must match
 the account that uses the deployed Stronger application.
+
+Activity, Wellness, Gaia, and GPX export share the current Garmin token bundle
+in the administrator-only `/syncState/{uid}/providers/garmin` document. Jobs
+queue rather than refresh the same session concurrently. The browser and
+user-data backup workflow do not access the token store. The GitHub secret is
+only the seed: a changed secret starts a replacement session, and subsequent
+runs use the latest bundle from Firestore. Do not copy the same bundle into
+other local jobs or services; use a separate login for those.
 
 ## Get or renew Garmin tokens
 
@@ -27,7 +35,7 @@ chat, or source files.
    export GARMIN_AUTH_DIR="$(mktemp -d)"
    python3 -m venv "$GARMIN_AUTH_DIR/venv"
    "$GARMIN_AUTH_DIR/venv/bin/python" -m pip install \
-     "garminconnect>=0.3.4" "curl_cffi>=0.15.0"
+     "garminconnect>=0.3.23,<0.4" "curl_cffi>=0.15.0"
    ```
 
 2. Log in interactively. Enter your Garmin email, password, and MFA code if
@@ -73,8 +81,8 @@ chat, or source files.
 
 4. Run **Actions -> Garmin Activity Sync -> Run workflow** and **Actions ->
    Garmin Wellness Sync -> Run workflow** on `main`. Leave backfill disabled
-   for this check. Confirm both runs pass their Garmin sync steps; no Firebase
-   secret changes are needed for token renewal.
+   for this check. Confirm both runs pass their Garmin sync steps. No Firebase
+   secret changes or manual Firestore edits are needed for renewal.
 
 5. After uploading successfully, remove the token file:
 
@@ -86,9 +94,10 @@ chat, or source files.
    Clear your clipboard and terminal scrollback when finished. The isolated
    Python environment remains in the temporary directory until system cleanup.
 
-Repeat these steps if Garmin rejects the saved session with HTTP `401` or the
-refresh token expires or is revoked. Scheduled jobs have no Garmin password or
-interactive MFA, so they cannot perform a fresh credential login themselves.
+Repeat these steps if Garmin rejects the refresh token or the session is
+revoked. Renew once after upgrading if the previously stored secret was
+already rejected. Scheduled jobs have no Garmin password or interactive MFA,
+so they cannot perform a fresh credential login themselves.
 Old `garth` OAuth files or base64 token dumps are not compatible; generate a
 new `garminconnect` JSON bundle instead.
 
@@ -156,8 +165,9 @@ double-convert already corrected speeds.
 
 | Symptom | Resolution |
 |---|---|
-| Missing `GARMIN_TOKENS` | Follow [Get or renew Garmin tokens](#get-or-renew-garmin-tokens) and store the complete JSON bundle. |
-| `Failed to retrieve social profile: token rejected (HTTP 401)` | Renew `GARMIN_TOKENS` using the steps above, then rerun both workflows. This is Garmin authentication, not Firestore permissions or `--overwrite`; if a fresh bundle is also rejected, investigate Garmin or the upstream client rather than retrying the same secret. |
+| Missing `GARMIN_TOKENS` | No session has been initialized. Follow [Get or renew Garmin tokens](#get-or-renew-garmin-tokens) and store the complete JSON bundle. |
+| Garmin rejected the saved session | Renew `GARMIN_TOKENS` using the steps above, then rerun both workflows. Do not delete the Firestore document or reuse an older bundle. |
+| Could not read or save the Garmin token store | Check the Firebase secrets, Firestore availability, and the service account's Cloud Datastore User role. If Garmin rejects the saved session after a failed write, renew `GARMIN_TOKENS`. |
 | Firestore returns `403` | Verify the service account belongs to the Firebase project and has Cloud Datastore User. |
 | Data appears under the wrong account | Correct `FIREBASE_USER_ID`; workflows write only below that UID. |
 | No new records are reported | The fetched source IDs already exist; this is normal for an idempotent rerun. |

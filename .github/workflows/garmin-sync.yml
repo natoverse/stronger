@@ -20,6 +20,7 @@ permissions:
 concurrency:
   group: firebase-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   sync:
@@ -39,6 +40,7 @@ jobs:
       - name: Test Firestore mappings
         run: |
           python3 scripts/test_firestore_sync.py
+          python3 scripts/test_garmin_auth.py
           python3 scripts/test_garmin_sync.py
 
       - name: Run Garmin sync script

@@ -86,7 +86,7 @@ def _request(session, method, url, **kwargs):
     raise last_error
 
 
-def _read_document(session, project_id, token, segments):
+def read_document(session, project_id, token, segments):
     name = _document_name(project_id, segments)
     encoded = "/".join(quote(str(segment), safe="") for segment in segments)
     response = _request(
@@ -155,7 +155,7 @@ def _commit_document(session, project_id, token, segments, data, current):
 
 def update_document(session, project_id, token, segments, update):
     for _attempt in range(MAX_RETRIES):
-        current = _read_document(session, project_id, token, segments)
+        current = read_document(session, project_id, token, segments)
         next_value = update(current["data"])
         if next_value is None:
             return None
@@ -208,7 +208,7 @@ def merge_entries(existing, incoming, key_field, overwrite, date_field):
 def read_year_entries(session, project_id, token, uid, collection, years):
     entries = []
     for year in sorted(set(years)):
-        current = _read_document(
+        current = read_document(
             session, project_id, token, ["users", uid, collection, year]
         )
         entries.extend(current["data"].get("entries", []) if current["data"] else [])

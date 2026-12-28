@@ -336,7 +336,7 @@ def test_main_passes_selected_types_and_folder_without_logging_folder():
                 "GARMIN_ACTIVITY_TYPES": "cycling",
             }, clear=True),
             mock.patch.object(sync, "GaiaClient") as client,
-            mock.patch.object(sync, "login_from_tokens") as login,
+            mock.patch.object(sync, "garmin_session") as login,
             mock.patch.object(sync, "run", return_value=([], 0)) as run,
             mock.patch("builtins.print") as output,
         ):
@@ -346,7 +346,7 @@ def test_main_passes_selected_types_and_folder_without_logging_folder():
             sync.main(argv)
             client.return_value.verify_auth.assert_called_once()
             run.assert_called_once_with(
-                login.return_value, Path("gaia-gpx"),
+                login.return_value.__enter__.return_value, Path("gaia-gpx"),
                 gaia=client.return_value, folder_id="private-folder",
                 activity_types=selected,
             )
@@ -370,7 +370,7 @@ def test_main_rejects_missing_folder_and_invalid_types_before_authentication():
                 **overrides,
             }, clear=True),
             mock.patch.object(sync, "GaiaClient") as client,
-            mock.patch.object(sync, "login_from_tokens") as login,
+            mock.patch.object(sync, "garmin_session") as login,
         ):
             try:
                 sync.main([])
@@ -389,7 +389,7 @@ def test_main_validates_destination_before_garmin_login():
             "GAIA_FOLDER_ID": "missing",
         }, clear=True),
         mock.patch.object(sync, "GaiaClient") as client,
-        mock.patch.object(sync, "login_from_tokens") as login,
+        mock.patch.object(sync, "garmin_session") as login,
     ):
         client.return_value.list_objects.return_value = []
         try:

@@ -37,11 +37,10 @@ from __future__ import annotations
 import json
 import os
 import sys
-import tempfile
 from datetime import date, datetime, timedelta
-from pathlib import Path
 
 from firestore_sync import get_firestore_access, merge_year_bucket_entries
+from garmin_auth import garmin_session
 
 ACTIVITY_LIMIT = 30
 
@@ -69,25 +68,6 @@ SUMMARY = {
 # ---------------------------------------------------------------------------
 # Garmin Connect (via garminconnect)
 # ---------------------------------------------------------------------------
-
-def login_from_tokens(token_bundle):
-    """Return an authenticated ``garminconnect.Garmin`` client from saved tokens.
-
-    ``token_bundle`` is the contents of a ``garmin_tokens.json`` file (as minted
-    once via a local login — see GARMIN_SYNC_SETUP.md). We write it into a
-    temporary token directory and resume from it so there is no interactive
-    login at run time. garminconnect refreshes the short-lived DI access token
-    automatically when it is about to expire.
-    """
-    from garminconnect import Garmin
-
-    token_dir = tempfile.mkdtemp(prefix="garmin-tokens-")
-    (Path(token_dir) / "garmin_tokens.json").write_text(token_bundle)
-
-    garmin = Garmin()
-    garmin.login(token_dir)
-    return garmin
-
 
 def fetch_recent_activities(client, limit=ACTIVITY_LIMIT):
     """Fetch the most recent activities from Garmin Connect."""
@@ -321,7 +301,6 @@ def report_summary(summary=None, env=None):
 def main():
     import requests
 
-    garmin_tokens = os.environ.get("GARMIN_TOKENS")
     service_account_key = os.environ.get("FIREBASE_SERVICE_ACCOUNT_KEY")
     uid = os.environ.get("FIREBASE_USER_ID")
     backfill = "--backfill" in sys.argv
@@ -329,38 +308,21 @@ def main():
     # to older activities (not just appends new ones).
     overwrite = backfill or "--overwrite" in sys.argv
 
-    if not garmin_tokens:
-        raise SystemExit("Missing GARMIN_TOKENS environment variable")
-    if not service_account_key:
-        raise SystemExit("Missing FIREBASE_SERVICE_ACCOUNT_KEY environment variable")
-    if not uid:
-        raise SystemExit("Missing FIREBASE_USER_ID environment variable")
-
-    # 1. Authenticate with Garmin using the saved token bundle.
     print("Loading Garmin tokens...")
-    garmin = login_from_tokens(garmin_tokens)
-
-    # 2. Fetch activities. Normally the most recent activities for the daily
-    #    incremental sync; with --backfill, everything since BACKFILL_START_DATE
-    #    for a one-time import of full history. Dedup by activity ID keeps both
-    #    safe to re-run.
-    if backfill:
-        print(f"Backfilling all activities since {BACKFILL_START_DATE}...")
-        activities = fetch_activities_since(garmin, BACKFILL_START_DATE)
-    else:
-        print("Fetching recent activities from Garmin Connect...")
-        activities = fetch_recent_activities(garmin, ACTIVITY_LIMIT)
+    with garmin_session() as garmin:
+        if backfill:
+            print(f"Backfilling all activities since {BACKFILL_START_DATE}...")
+            activities = fetch_activities_since(garmin, BACKFILL_START_DATE)
+        else:
+            print("Fetching recent activities from Garmin Connect...")
+            activities = fetch_recent_activities(garmin, ACTIVITY_LIMIT)
     print(f"Fetched {len(activities)} activities from Garmin.")
     SUMMARY["fetched"] = len(activities)
 
-    # 3. Authenticate with Firestore.
     print("Authenticating with Firestore...")
     project_id, firestore_token = get_firestore_access(service_account_key)
     session = requests.Session()
 
-    # 4. Convert fetched activities to the Firestore model.
-    #    Malformed provider records are printed and skipped so a single bad
-    #    activity cannot abort the whole sync.
     entries, invalid = build_entries(activities)
     print_invalid_records(invalid)
     SUMMARY["valid"] = len(entries)

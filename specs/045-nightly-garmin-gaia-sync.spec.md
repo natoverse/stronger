@@ -129,3 +129,7 @@ Gaia does **not** publish a supported write API or OAuth flow. The automation us
 - Validation covers custom exact-type filtering, CLI/environment configuration,
   destination isolation and repeat runs across folders, missing configuration,
   and the reusable workflow/caller wiring, without contacting Garmin or Gaia.
+- Shared Garmin credentials (2026-12-28): Callers explicitly pass the existing
+  Firebase secrets for the admin-only token store. The shared job queues with
+  the other Garmin consumers in `firebase-writes` to preserve token rotations.
+  Gaia credentials, folders, and import behavior are unchanged.

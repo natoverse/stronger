@@ -151,14 +151,14 @@ def test_main_forwards_types_without_gaia_credentials():
                 "GARMIN_TOKENS": "tokens",
                 "GARMIN_ACTIVITY_TYPES": "cycling",
             }, clear=True),
-            mock.patch.object(export.gaia_sync, "login_from_tokens") as login,
+            mock.patch.object(export, "garmin_session") as login,
             mock.patch.object(export.gaia_sync, "GaiaClient") as gaia,
             mock.patch.object(export, "export_activities", return_value=([], 0)) as run,
             mock.patch("builtins.print") as output,
         ):
             export.main(["--output-dir", directory, *argv])
             run.assert_called_once_with(
-                login.return_value, Path(directory), activity_types=expected
+                login.return_value.__enter__.return_value, Path(directory), activity_types=expected
             )
             gaia.assert_not_called()
             messages = " ".join(str(call) for call in output.call_args_list)
@@ -172,7 +172,7 @@ def test_main_rejects_invalid_types_before_garmin_login():
     ):
         with (
             mock.patch.dict(os.environ, {"GARMIN_TOKENS": "tokens", **environment}, clear=True),
-            mock.patch.object(export.gaia_sync, "login_from_tokens") as login,
+            mock.patch.object(export, "garmin_session") as login,
         ):
             try:
                 export.main(argv)

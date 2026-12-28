@@ -17,7 +17,8 @@ flow, so this automation uses unsupported private Gaia web behavior.
 2. Sign in to Gaia in your browser, inspect the `gaiagps.com` cookies, and copy
    the `sessionid` value into the Actions secret `GAIA_SESSION_ID`. Never store
    it as a variable, file, log, or artifact.
-3. Reuse the existing `GARMIN_TOKENS` Actions secret for all workflows.
+3. Reuse the existing Garmin and Firebase Actions secrets listed in
+   [GARMIN_SYNC_SETUP.md](GARMIN_SYNC_SETUP.md) for the shared token store.
 4. Open each workflow under **Actions** and use **Run workflow** to verify its
    configuration after setting its folder secret.
 
@@ -34,9 +35,9 @@ All three share `GAIA_SESSION_ID`.
 
 To change a schedule, edit the cron expression in that caller's workflow file.
 Disable or enable each schedule independently from its Actions page. The shared
-job uses a repository-wide concurrency group to prevent overlapping Gaia writes;
-it does not cancel a running sync. `queue: max` keeps additional configurations
-pending instead of replacing an older pending run.
+job uses the same repository-wide concurrency group as the other Garmin jobs
+to protect the shared token store and prevent overlapping Gaia writes.
+`queue: max` keeps additional configurations pending rather than canceling them.
 
 The configured folder must already exist and match exactly one folder ID. The
 sync never creates or guesses a destination folder. Gaia track names use only
@@ -68,6 +69,8 @@ with:
   activity_types: cycling,mountain_biking
 secrets:
   GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
+  FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+  FIREBASE_USER_ID: ${{ secrets.FIREBASE_USER_ID }}
   GAIA_SESSION_ID: ${{ secrets.GAIA_SESSION_ID }}
   GAIA_FOLDER_ID: ${{ secrets.GAIA_ANOTHER_FOLDER_ID }}
 ```

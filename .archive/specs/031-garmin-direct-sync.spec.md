@@ -95,3 +95,9 @@ This keeps the recurring sync fully headless (works in a GitHub Action or on a s
 - **Token setup restoration (2026-11-30):** Restored token-generation and renewal instructions in `GARMIN_SYNC_SETUP.md` using an interactive GitHub Codespace session, hidden password/MFA prompts, and a fresh token directory. Verify saved-token login before uploading the complete JSON directly to `GARMIN_TOKENS`, then check both workflows and remove the temporary token file. This keeps credential entry out of Actions and avoids printing tokens or requiring a local development setup. Documented HTTP 401 recovery and the incompatibility of legacy `garth` dumps.
 
 - **Local token CLI (2026-11-30):** Replaced the Codespace instructions at user request with standalone local Bash commands requiring no checkout or GitHub CLI. Install the authentication dependencies into a temporary virtual environment, verify the saved-token login, and print the JSON for manual copy/paste into GitHub Actions settings. Retain hidden password/MFA prompts and document token-file, clipboard, and terminal-output cleanup.
+
+### Shared rotating Garmin credentials — 2026-12-28
+
+- Activity, Wellness, Gaia, and GPX export use one administrator-only Firestore token store at `/syncState/{uid}/providers/garmin`, outside browser access and user-data backups. Persist rotated credentials as soon as the client refreshes them, even if subsequent Garmin or destination work fails.
+- Use `GARMIN_TOKENS` to initialize the store or replace an invalid session. Record which seed was used so later runs prefer the rotated bundle and a changed secret triggers recovery without manually editing Firestore. Do not overwrite a working stored session with an unverified replacement.
+- Queue all Garmin jobs in the existing repository-wide `firebase-writes` group so they cannot refresh the same session concurrently. Preserve Garmin data mapping, Gaia behavior, and GPX artifacts. Do not log or publish credentials.

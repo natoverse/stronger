@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import os
 import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+from garmin_auth import garmin_session
 
 def _load_gaia_sync():
     """Load the Garmin-to-Gaia script so export behavior stays identical."""
@@ -113,17 +113,13 @@ def main(argv=None):
     gaia_sync.add_activity_types_argument(parser)
     args = parser.parse_args(argv)
 
-    garmin_tokens = os.environ.get("GARMIN_TOKENS")
-    if not garmin_tokens:
-        raise SystemExit("Missing GARMIN_TOKENS environment variable")
-
     print(f"Selected Garmin activity types: {', '.join(sorted(args.activity_types))}")
     print("Loading Garmin tokens...")
-    garmin = gaia_sync.login_from_tokens(garmin_tokens)
     output_dir = Path(args.output_dir)
-    summary, failures = export_activities(
-        garmin, output_dir, activity_types=args.activity_types
-    )
+    with garmin_session() as garmin:
+        summary, failures = export_activities(
+            garmin, output_dir, activity_types=args.activity_types
+        )
 
     print("Garmin GPX export summary:")
     if not summary:

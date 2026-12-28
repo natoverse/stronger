@@ -34,10 +34,8 @@ from __future__ import annotations
 import os
 import sys
 import time
-import tempfile
 from datetime import date, timedelta
 from math import isfinite
-from pathlib import Path
 
 from firestore_sync import (
     get_firestore_access,
@@ -45,6 +43,7 @@ from firestore_sync import (
     merge_year_bucket_entries,
     read_year_entries,
 )
+from garmin_auth import garmin_session
 
 SLEEP_TIMESTAMP_FIELDS = (
     "sleepStartTimestampLocal", "sleepEndTimestampLocal",
@@ -253,19 +252,6 @@ def _date_range(start: str, end: str) -> list[str]:
         result.append(cur.isoformat())
         cur += timedelta(days=1)
     return result
-
-
-# ---------------------------------------------------------------------------
-# Garmin Connect authentication
-# ---------------------------------------------------------------------------
-
-def login_from_tokens(token_bundle: str):
-    from garminconnect import Garmin
-    token_dir = tempfile.mkdtemp(prefix="garmin-wellness-tokens-")
-    (Path(token_dir) / "garmin_tokens.json").write_text(token_bundle)
-    garmin = Garmin()
-    garmin.login(token_dir)
-    return garmin
 
 
 # ---------------------------------------------------------------------------
@@ -756,28 +742,20 @@ def wellness_to_entry(metrics):
 def main() -> None:
     import requests
 
-    garmin_tokens = os.environ.get("GARMIN_TOKENS")
     service_account_key = os.environ.get("FIREBASE_SERVICE_ACCOUNT_KEY")
     uid = os.environ.get("FIREBASE_USER_ID")
     backfill = "--backfill" in sys.argv
     # Backfill implies overwrite so a full re-sync also refreshes edited days.
     overwrite = backfill or "--overwrite" in sys.argv
 
-    if not garmin_tokens:
-        raise SystemExit("Missing GARMIN_TOKENS")
-    if not service_account_key:
-        raise SystemExit("Missing FIREBASE_SERVICE_ACCOUNT_KEY")
-    if not uid:
-        raise SystemExit("Missing FIREBASE_USER_ID")
-
-    # 1. Authenticate Garmin
     print("Loading Garmin tokens...")
-    garmin = login_from_tokens(garmin_tokens)
+    with garmin_session() as garmin, requests.Session() as session:
+        sync_wellness(garmin, session, service_account_key, uid, backfill, overwrite)
 
-    # 2. Authenticate Firestore
+
+def sync_wellness(garmin, session, service_account_key, uid, backfill, overwrite):
     print("Authenticating with Firestore...")
     project_id, firestore_token = get_firestore_access(service_account_key)
-    session = requests.Session()
 
     # 3. Determine date range to sync
     today_str = date.today().isoformat()

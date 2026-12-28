@@ -7,8 +7,8 @@ not connect to Gaia.
 
 ## Run the export
 
-1. Ensure the repository has the `GARMIN_TOKENS` Actions secret described in
-   [GARMIN_SYNC_SETUP.md](GARMIN_SYNC_SETUP.md).
+1. Ensure the repository has the Garmin and Firebase Actions secrets for the
+   shared token store described in [GARMIN_SYNC_SETUP.md](GARMIN_SYNC_SETUP.md).
 2. Open **Actions → Garmin GPX Export → Run workflow**.
 3. Set **activity_types** to comma-separated exact Garmin type keys:
    `hiking,mountaineering` (the default), `cycling`, `mountain_biking`, or

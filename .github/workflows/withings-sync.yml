@@ -21,6 +21,7 @@ permissions:
 concurrency:
   group: firebase-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   sync:

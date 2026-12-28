@@ -61,3 +61,7 @@ one downloadable ZIP artifact. It never authenticates with or writes to Gaia.
   name, GPX namespace, Garmin activity titles, and partial-failure behavior remain
   unchanged. Tests cover custom exports, CLI/environment forwarding, invalid
   configuration before authentication, and full-history date bounds.
+- Shared Garmin credentials (2026-12-28): Export uses the same administrator-only
+  Firestore token store and `firebase-writes` queue as the other Garmin jobs.
+  It requires the existing Firebase secrets for this store only, makes no Gaia
+  requests, and never includes credentials in the GPX artifact.

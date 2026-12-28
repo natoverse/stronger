@@ -10,6 +10,10 @@ on:
     secrets:
       GARMIN_TOKENS:
         required: true
+      FIREBASE_SERVICE_ACCOUNT_KEY:
+        required: true
+      FIREBASE_USER_ID:
+        required: true
       GAIA_SESSION_ID:
         required: true
       GAIA_FOLDER_ID:
@@ -22,7 +26,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     concurrency:
-      group: garmin-gaia-sync
+      group: firebase-writes
       cancel-in-progress: false
       queue: max
     steps:
@@ -40,6 +44,8 @@ jobs:
       - name: Sync Garmin tracks to Gaia
         env:
           GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
+          FIREBASE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KEY }}
+          FIREBASE_USER_ID: ${{ secrets.FIREBASE_USER_ID }}
           GARMIN_ACTIVITY_TYPES: ${{ inputs.activity_types }}
           GAIA_SESSION_ID: ${{ secrets.GAIA_SESSION_ID }}
           GAIA_FOLDER_ID: ${{ secrets.GAIA_FOLDER_ID }}
