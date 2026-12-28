@@ -38,6 +38,17 @@ chat, or source files.
      "garminconnect>=0.3.23,<0.4" "curl_cffi>=0.15.0"
    ```
 
+   If pip reports `No matching distribution found`, your package mirror may
+   not have the release yet. In the same terminal, install the official
+   `0.3.23` source release from GitHub instead:
+
+   ```bash
+   curl -fL https://api.github.com/repos/cyberjunky/python-garminconnect/tarball/0.3.23 \
+     -o "$GARMIN_AUTH_DIR/garminconnect-0.3.23.tar.gz" &&
+   "$GARMIN_AUTH_DIR/venv/bin/python" -m pip install \
+     "$GARMIN_AUTH_DIR/garminconnect-0.3.23.tar.gz" "curl_cffi>=0.15.0"
+   ```
+
 2. Log in interactively. Enter your Garmin email, password, and MFA code if
    requested. Password and MFA input are hidden. The new, empty token directory
    ensures renewal does not reuse an invalid cached session.
