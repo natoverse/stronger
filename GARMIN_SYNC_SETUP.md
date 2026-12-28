@@ -29,17 +29,24 @@ No repository checkout or GitHub CLI is needed. Use the same terminal for all
 steps. Never put your Garmin password or MFA code in workflow inputs, secrets,
 chat, or source files.
 
-1. Create an isolated authentication environment:
+1. Set up Python. **If a previous install failed and you're still in the same
+   terminal, skip the first block and copy just the install block below.**
 
    ```bash
-   export GARMIN_AUTH_DIR="$(mktemp -d)"
+   GARMIN_AUTH_DIR="$(mktemp -d)" &&
+   export GARMIN_AUTH_DIR &&
    python3 -m venv "$GARMIN_AUTH_DIR/venv"
+   ```
+
+   Install the tested version from your configured package mirror:
+
+   ```bash
    "$GARMIN_AUTH_DIR/venv/bin/python" -m pip install \
      "garminconnect==0.3.22" "curl_cffi>=0.15.0"
    ```
 
-   Use your configured package mirror. This pin matches the workflows and
-   uses a tested release older than the seven-day mirror hold.
+   This pin matches the workflows and is past the seven-day mirror hold.
+   Continue to step 2 once the install succeeds.
 
 2. Log in interactively. Enter your Garmin email, password, and MFA code if
    requested. Password and MFA input are hidden. The new, empty token directory
