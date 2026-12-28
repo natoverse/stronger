@@ -3,13 +3,13 @@
 # garminconnect – Garmin Connect auth + API client (the engine GarminDB now
 #                 uses). Its multi-strategy login with curl_cffi TLS
 #                 impersonation provides fully headless auth.
-#                 See specs/031-garmin-direct-sync.spec.md.
+#                 Keep this on a tested release past the 7-day mirror hold.
 # curl_cffi     – TLS-impersonation HTTP client garminconnect uses to bypass
 #                 Garmin's Cloudflare fingerprinting. Pinned >=0.15.0 for the
 #                 redirect-SSRF fix (GHSA affecting < 0.15.0).
 # google-auth   – Google service-account OAuth for Firestore REST access.
 # requests      – HTTP client for Firestore REST calls.
-garminconnect>=0.3.23,<0.4
+garminconnect==0.3.22
 curl_cffi>=0.15.0
 google-auth>=2.0.0
 requests>=2.32.2
