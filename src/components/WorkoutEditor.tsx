@@ -353,7 +353,6 @@ export function CyclePreview({ workout, configs, roundWarmupPlateMath = false }:
 }) {
 	const cycle = workout.cycle!;
 	return <>
-		<p className="cycle-editor-hint">Preview uses current shared inputs and rounding/minimum settings; + means AMRAP. It never starts or advances an exercise. Pending snapshots may differ.</p>
 		{cycle.weeks.length === 0 && <p className="editor-error" role="alert">Add at least one week</p>}
 		{cycle.weeks.map((week, weekIndex) => {
 			const errors = validateEditableWorkout({
@@ -636,17 +635,6 @@ export function WorkoutEditor({
 						<option value="trainingMax">Training Max (TM)</option>
 					</select>
 				</label>
-				<p className="cycle-editor-hint">
-					Each workout is a named cycle. Exercises progress independently when you confirm completed work.
-					{cycle.baseline === 'trainingMax'
-						? ' TM increases are reviewed only after each exercise finishes its final week, including deload weeks, using its separate TM increment.'
-						: ' Top-set and backoff increases use performance and the normal increment, reviewed after each exercise’s final week.'}
-					{' '}The baseline does not change individual set weight bases.
-				</p>
-				<p className="cycle-editor-hint">
-					Edits to the plan apply when the cycle starts over.
-					Weights always use the latest exercise-library settings. Pending cycle prescriptions keep their structure; completed history and recorded results do not change. Copying creates independent prescriptions, not live links.
-				</p>
 			</section>
 
 			<section className="editor-section cycle-stage-editor" aria-label="Cycle weeks">
@@ -693,10 +681,6 @@ export function WorkoutEditor({
 						{weekSources.map((source, index) => <option key={index} value={index}>{source.label}</option>)}
 					</select>
 				</label>
-				<p className="cycle-editor-hint">
-					Each program week contains one workout. Use separate cycles for additional weekly workouts.
-					Weeks are programming order, not calendar deadlines. Exercises advance independently when completed, not by date or individual set.
-				</p>
 			</section>
 
 			<section className="editor-section cycle-preview">
@@ -770,7 +754,6 @@ export function WorkoutEditor({
 								type="button"
 								className="btn-add-set"
 								disabled={cycle.weeks.length < 2}
-								title="Replace this exercise in other weeks, or add it where missing"
 								onClick={() => setWorkout((previous) => copyExerciseToAllWeeks(previous, weekIndex, exerciseIdx))}
 							>
 								<Copy size={16} /> Copy to all weeks

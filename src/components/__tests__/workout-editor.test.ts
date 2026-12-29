@@ -590,9 +590,10 @@ describe('fromEditable', () => {
 			const markup = renderToStaticMarkup(createElement(WorkoutEditor, {
 				existing: definition(), allDefinitions: [], configs: [config], onSave: () => {}, onCancel: () => {},
 			}));
-			for (const text of ['Progression baseline', 'Training Max (TM)', 'Duplicate week', 'Copy week from', 'Preview cycle', 'Weights always use the latest exercise-library settings', 'Each program week contains one workout', 'Use separate cycles for additional weekly workouts']) {
+			for (const text of ['Progression baseline', 'Training Max (TM)', 'Duplicate week', 'Copy week from', 'Preview cycle']) {
 				expect(markup).toContain(text);
 			}
+			expect(markup).not.toContain('cycle-editor-hint');
 			expect(markup).not.toMatch(/Within-week|Session name|Add session|Duplicate session|Copy session|Move session|Delete session|Preview session/);
 			expect(markup).not.toMatch(/>Start (?:run|cycle)<|>Advance|>Finish cycle</i);
 		});

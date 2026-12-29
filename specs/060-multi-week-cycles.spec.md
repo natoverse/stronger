@@ -172,6 +172,7 @@ These decisions supersede the earlier within-week exposure requirements and the 
 - Supersedes the earlier iteration-number policy: a cycle is an ordered list of weekly workouts with a pointer per exercise. Remove `iteration`/`iterationId` from cycle progress and exercise stages; finishing the last week wraps to week 1. Discard and reset no longer adjust counters. Resuming drops counters saved by older versions; existing history rows remain unchanged.
 - Previous-set comparisons match the same exercise, week, and planned sets, so repeating a week (in this cycle or a later pass) shows its last performance.
 - On phones, the editor shows each set in two compact rows: type, percentage (with a trailing %), and basis, then min/max reps, AMRAP, and right-aligned reorder arrows beside a fixed-width delete button. Set controls share one 44 px height; exercise labels never wrap. Week actions fit one row of short icon buttons, with full accessible names.
+- The editor shows no explanatory paragraphs or tooltips; labels and controls stand alone.
 - Remove set comments entirely: no editor button/overlay, workout-view notes, starter-workout text, or model field. Editing an older workout drops saved comments on the next save. The former Set Comments setting is now **AMRAP Tags** (same stored key) and controls only the AMRAP label.
 
 ## Notes

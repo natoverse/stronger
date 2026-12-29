@@ -4406,12 +4406,6 @@ body {
 	text-align: right;
 }
 
-.cycle-editor-hint {
-	color: var(--color-text-muted, #aaa);
-	font-size: 0.85rem;
-	line-height: 1.5;
-}
-
 .cycle-stage-editor h2,
 .cycle-preview h2 {
 	font-size: 1rem;
