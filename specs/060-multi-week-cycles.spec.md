@@ -173,6 +173,7 @@ These decisions supersede the earlier within-week exposure requirements and the 
 - Previous-set comparisons match the same exercise, week, and planned sets, so repeating a week (in this cycle or a later pass) shows its last performance.
 - On phones, the editor shows each set in two compact rows: type, percentage (with a trailing %), and basis, then min/max reps, AMRAP, and right-aligned reorder arrows beside a fixed-width delete button. Set controls share one 44 px height; exercise labels never wrap. Week actions fit one row of short icon buttons, with full accessible names.
 - The editor shows no explanatory paragraphs or tooltips; labels and controls stand alone.
+- Drop the Program weeks and Cycle preview headings and the editor's explanatory paragraphs. Remove Copy week from (including copying from other workouts); Duplicate week covers copying within a cycle.
 - Remove set comments entirely: no editor button/overlay, workout-view notes, starter-workout text, or model field. Editing an older workout drops saved comments on the next save. The former Set Comments setting is now **AMRAP Tags** (same stored key) and controls only the AMRAP label.
 
 ## Notes

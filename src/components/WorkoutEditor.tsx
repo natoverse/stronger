@@ -418,15 +418,6 @@ export function WorkoutEditor({
 	const exercises = exposure?.exercises ?? [];
 
 	const isNew = !existing;
-	const copySources = [
-		{ name: 'This cycle', workout },
-		...allDefinitions.filter((definition) => definition.id !== existing?.id).map((definition) => ({
-			name: definition.name, workout: toEditable(definition),
-		})),
-	];
-	const weekSources = copySources.flatMap((source) => source.workout.cycle!.weeks.map((sourceWeek) => ({
-		label: `${source.name} — ${sourceWeek.name}`, week: sourceWeek,
-	})));
 
 	// Available lifts sorted by name
 	const lifts = useMemo(
@@ -638,7 +629,6 @@ export function WorkoutEditor({
 			</section>
 
 			<section className="editor-section cycle-stage-editor" aria-label="Cycle weeks">
-				<h2>Program weeks</h2>
 				<label className="editor-field">
 					<span className="editor-field-label">Week to edit</span>
 					<select className="editor-select" value={week?.id ?? ''} onChange={(event) => {
@@ -672,19 +662,9 @@ export function WorkoutEditor({
 					</div>
 				</>}
 				<button type="button" className="btn-add-exercise" onClick={() => appendWeek()}><Plus size={18} /> Add week</button>
-				<label className="editor-field">
-					<span className="editor-field-label">Copy week from</span>
-					<select className="editor-select" value="" onChange={(event) => {
-						if (event.target.value !== '') appendWeek(copyWeek(weekSources[Number(event.target.value)].week, workout));
-					}}>
-						<option value="">Choose a week to copy…</option>
-						{weekSources.map((source, index) => <option key={index} value={index}>{source.label}</option>)}
-					</select>
-				</label>
 			</section>
 
 			<section className="editor-section cycle-preview">
-				<h2>Cycle preview</h2>
 				<button type="button" className="btn-add-exercise" aria-expanded={showPreview} onClick={() => setShowPreview(!showPreview)}>
 					<Eye size={18} /> {showPreview ? 'Hide preview' : 'Preview cycle'}
 				</button>

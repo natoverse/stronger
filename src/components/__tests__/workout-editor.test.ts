@@ -590,9 +590,10 @@ describe('fromEditable', () => {
 			const markup = renderToStaticMarkup(createElement(WorkoutEditor, {
 				existing: definition(), allDefinitions: [], configs: [config], onSave: () => {}, onCancel: () => {},
 			}));
-			for (const text of ['Progression baseline', 'Training Max (TM)', 'Duplicate week', 'Copy week from', 'Preview cycle']) {
+			for (const text of ['Progression baseline', 'Training Max (TM)', 'Duplicate week', 'Preview cycle']) {
 				expect(markup).toContain(text);
 			}
+			expect(markup).not.toMatch(/Copy week from|Program weeks|Cycle preview/);
 			expect(markup).not.toContain('cycle-editor-hint');
 			expect(markup).not.toMatch(/Within-week|Session name|Add session|Duplicate session|Copy session|Move session|Delete session|Preview session/);
 			expect(markup).not.toMatch(/>Start (?:run|cycle)<|>Advance|>Finish cycle</i);

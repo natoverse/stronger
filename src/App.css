@@ -4406,13 +4406,6 @@ body {
 	text-align: right;
 }
 
-.cycle-stage-editor h2,
-.cycle-preview h2 {
-	font-size: 1rem;
-	line-height: 1.5;
-	margin: 0 0 1rem;
-}
-
 .cycle-stage-editor .editor-field {
 	margin-bottom: 0.75rem;
 	min-width: 0;
