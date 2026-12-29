@@ -2183,6 +2183,8 @@ function AppContent() {
           configs={configs}
           onEdit={handleEditExercise}
           onNew={handleNewExercise}
+          cardioActivities={cardioActivities}
+          onCardioSave={handleCardioSave}
         />
       </>
     );
@@ -2546,7 +2548,6 @@ function AppContent() {
         onNew={handleNewWorkout}
         onToggleFavorite={handleToggleFavorite}
         cardioActivities={cardioActivities}
-        onCardioSave={handleCardioSave}
       />
     </>
   );

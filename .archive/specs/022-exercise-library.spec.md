@@ -47,3 +47,4 @@ A "new exercise" button lets the user add a strength or cardio exercise. New str
 
 - Adding an exercise to an in-progress workout initializes its work set at the exercise's configured top-set weight, rather than its bar weight.
 - Exercise library cards override the workout card's bottom margin so their contents remain vertically centered without wasted space.
+- Cardio activity management moves from the home page dropdown to an always-visible **Cardio** section below the lifts in the exercise library, with the same add, rename, and delete actions. The home page keeps scheduled cardio only in Today's Plan.

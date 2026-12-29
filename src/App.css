@@ -2964,37 +2964,17 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Cardio section (home page)                                         */
+/*  Cardio section (exercise library)                                  */
 /* ------------------------------------------------------------------ */
 
 .cardio-section {
-	margin-top: 1.5rem;
-}
-
-.btn-cardio-toggle {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	width: 100%;
-	padding: 0.75rem 1rem;
-	font-size: 1rem;
-	font-weight: 600;
-	color: var(--color-text-muted, #aaa);
-	background: transparent;
-	border: none;
-	cursor: pointer;
-	min-height: 48px;
-}
-
-.btn-cardio-toggle:active {
-	color: var(--color-primary);
+	margin-top: 2rem;
 }
 
 .cardio-list {
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
-	padding: 0 0.5rem;
 }
 
 .cardio-item {

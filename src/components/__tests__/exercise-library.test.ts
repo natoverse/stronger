@@ -46,3 +46,18 @@ describe('DEFAULT_STRENGTH_CONFIG', () => {
 		expect(markup).toContain('TM increment 0 lbs');
 	});
 });
+
+describe('cardio activities in the exercise library', () => {
+	it('lists cardio activities in a section below the lifts', () => {
+		const config: LiftConfig = { ...DEFAULT_STRENGTH_CONFIG, id: 'bench', name: 'Bench' };
+		const markup = renderToStaticMarkup(createElement(ExerciseLibrary, {
+			configs: [config], onEdit: () => {}, onNew: () => {},
+			cardioActivities: [{ id: 'run', name: 'Run' }, { id: 'bike', name: 'Bike' }], onCardioSave: () => {},
+		}));
+		expect(markup).toContain('>Cardio</h2>');
+		expect(markup.indexOf('New Exercise')).toBeLessThan(markup.indexOf('>Cardio</h2>'));
+		expect(markup.indexOf('>Bike<')).toBeLessThan(markup.indexOf('>Run<'));
+		expect(markup).toContain('New Activity');
+		expect(markup).not.toContain('aria-expanded');
+	});
+});

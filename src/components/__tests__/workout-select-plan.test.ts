@@ -175,6 +175,7 @@ describe('WorkoutSelect today plan rendering', () => {
 		expect(markup).toContain('Riverside loop');
 		expect(markup).toContain('plan-info-card-rest');
 		expect(markup).toContain('plan-info-card-blocker');
+		expect(markup).not.toMatch(/cardio-section|New Activity/);
 		expect(markup).toContain('Dentist');
 		expect(markup.indexOf('plan-info-card-blocker')).toBeLessThan(markup.indexOf('plan-info-card-cardio'));
 		expect(markup.indexOf('plan-info-card-cardio')).toBeLessThan(markup.indexOf('plan-info-card-rest'));
