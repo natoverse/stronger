@@ -189,8 +189,6 @@ export interface CycleDefinition {
 
 export interface ExerciseCycleStage {
 	exerciseId: string;
-	iterationId: string;
-	iteration: number;
 	week: number;
 	weekCount: number;
 	exposure: number;
@@ -211,16 +209,14 @@ export interface FrozenExerciseStep {
 
 export interface ExerciseCycleProgress {
 	exerciseId: string;
-	iterationId: string;
-	iteration: number;
 	cursor: number;
 	baseline: CycleBaseline;
 	steps: FrozenExerciseStep[];
 	configs: LiftConfig[];
 	roundWarmupPlateMath: boolean;
-	/** A boundary waits for the next load to capture the next iteration's prescriptions. */
+	/** After the final week, the next load restarts at week 1 from the current definition. */
 	complete: boolean;
-	/** Actual results from completed exposures, evaluated together at the boundary. */
+	/** Actual results from completed weeks, evaluated together after the final week. */
 	completedResults?: Array<{ step: number; results: SetResult[] }>;
 }
 

@@ -61,7 +61,7 @@ const config: LiftConfig = {
 	warmupRoundingFactor: 5, barWeight: 45, gear: 'barbell',
 }
 const stage = {
-	exerciseId: 'main', iterationId: 'iteration-1', iteration: 1, week: 4, weekCount: 4,
+	exerciseId: 'main', week: 4, weekCount: 4,
 	exposure: 1, exposureCount: 1, weekName: 'Deload', exposureName: 'A',
 }
 const template = {
@@ -85,7 +85,7 @@ function makeSnapshot(): CycleSessionSnapshot {
 		progress: {
 			workoutId: '531', revision: 1,
 			exercises: [{
-				exerciseId: 'main', iterationId: 'iteration-1', iteration: 1, cursor: 0,
+				exerciseId: 'main', cursor: 0,
 				baseline: 'trainingMax', complete: false, roundWarmupPlateMath: false,
 				configs: [structuredClone(config)], steps: [{ ...stage, template }],
 			}],

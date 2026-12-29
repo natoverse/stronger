@@ -92,7 +92,7 @@ describe('classic four-week training max cycle', () => {
 			expect(snapshot.workout.exercises[1].sets.map((s) => s.weight)).toEqual(expectedSquat[week]);
 			expect(snapshot.workout.exercises[0].sets.map((s) => [s.minReps, s.maxReps, s.amrap]))
 				.toEqual(tables[week].map((s) => [s.minReps, s.maxReps, s.amrap]));
-			expect(snapshot.workout.exercises[0].cycleStage).toMatchObject({ week: week + 1, weekCount: 4, iteration: 1 });
+			expect(snapshot.workout.exercises[0].cycleStage).toMatchObject({ week: week + 1, weekCount: 4 });
 			const results = completed(snapshot);
 			// Completing a failed set is still completing an exposure, not a TM gate.
 			results[0][2].actualReps = 0;
@@ -108,7 +108,7 @@ describe('classic four-week training max cycle', () => {
 			progress = finish.progress;
 		}
 		const next = start(definition(), [{ ...bench, trainingMax: 205 }, { ...squat, trainingMax: 310 }], progress);
-		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 1, iteration: 2 });
+		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 1, weekCount: 4 });
 		expect(next.progress.exercises[0].configs[0].trainingMax).toBe(205);
 	});
 
@@ -151,7 +151,7 @@ describe('classic four-week training max cycle', () => {
 		const next = start(def, [{ ...bench, trainingMax: 999, roundingFactor: 100 }, { ...squat, topSetWeight: 1000 }], progress);
 		expect(next.workout.exercises[0].sets[0].weight).toBe(700);
 		expect(next.workout.exercises[0].sets[1].weight).toBe(800);
-		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 2, iteration: 1 });
+		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 2 });
 		expect(previewCycles(
 			[{ ...bench, trainingMax: 999, roundingFactor: 100 }, { ...squat, topSetWeight: 1000 }], [def], [progress],
 		)[0]).toEqual(next.workout);
@@ -159,7 +159,7 @@ describe('classic four-week training max cycle', () => {
 		expect(first.progress.exercises[0].cursor).toBe(0);
 	});
 
-	it('keeps unfinished exercises after removal and only updates finished iterations', () => {
+	it('keeps unfinished exercises after removal and only updates finished cycles', () => {
 		const first = start();
 		const def = definition();
 		def.cycle!.weeks.forEach((week) => week.exposures.forEach((exposure) => { exposure.templates = []; }));
@@ -168,7 +168,7 @@ describe('classic four-week training max cycle', () => {
 		expect(next.workout.exercises[0].sets[0].weight).toBe(130);
 	});
 
-	it('rolls each exercise independently while both new and pending iterations use current library inputs', () => {
+	it('wraps each exercise independently while new and in-progress cycles use current library inputs', () => {
 		let snapshot = start();
 		for (let week = 0; week < 4; week++) {
 			const results = completed(snapshot);
@@ -177,7 +177,8 @@ describe('classic four-week training max cycle', () => {
 			if (week === 3) {
 				expect(review.trainingMaxProposals.map((proposal) => proposal.liftId)).toEqual(['bench']);
 				const next = start(definition(), [{ ...bench, trainingMax: 205 }, { ...squat, trainingMax: 500 }], review.progress);
-				expect(next.workout.exercises.map((exercise) => exercise.cycleStage?.iteration)).toEqual([2, 1]);
+				expect(next.workout.exercises.map((exercise) => exercise.cycleStage?.week)).toEqual([1, 1]);
+				expect(review.progress.exercises.map((item) => item.complete)).toEqual([true, false]);
 				expect(next.progress.exercises[0].configs[0].trainingMax).toBe(205);
 				expect(next.progress.exercises[1].configs[1].trainingMax).toBe(500);
 				expect(next.workout.exercises[1].sets[0].weight).toBe(325);
@@ -277,7 +278,7 @@ describe('normalization and policy compatibility', () => {
 			.toEqual(Array.from({ length: 5 }, () => ['bench:0', 'squat:0']));
 		expect(def.cycle!.weeks[0].exposures[0].templates[0].id).toBeUndefined();
 	});
-	it('preserves legacy frozen iteration stages and restored snapshots until the next iteration', () => {
+	it('preserves legacy frozen stages and restored snapshots until the cycle starts over', () => {
 		const def = definition();
 		def.cycle!.weeks[0].exposures.push(structuredClone(def.cycle!.weeks[0].exposures[0]));
 		const legacy = start(def);
@@ -304,7 +305,7 @@ describe('normalization and policy compatibility', () => {
 		for (let index = 1; index < 5; index++) {
 			next = start(normalized, [bench, squat], finishCycle(next, completed(next)).progress);
 		}
-		expect(next.workout.exercises[0].cycleStage).toMatchObject({ iteration: 2, week: 1, weekCount: 5, exposure: 1, exposureCount: 1 });
+		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 1, weekCount: 5, exposure: 1, exposureCount: 1 });
 		expect(legacy).toEqual(before);
 	});
 	it('retains ordinary top/backoff eligible-set progression despite other incomplete sets', () => {
@@ -443,7 +444,7 @@ describe('validation and history', () => {
 			{ current: 300, proposed: 310, increment: 10 },
 		]);
 	});
-	it('recalculates default TM from the latest top-set weight during the iteration', () => {
+	it('recalculates default TM from the latest top-set weight during the cycle', () => {
 		const { trainingMax: _tm, trainingMaxIncrement: _increment, ...legacyBench } = bench;
 		const { trainingMax: _squatTm, trainingMaxIncrement: _squatIncrement, ...legacySquat } = squat;
 		const configs = [{ ...legacyBench, topSetWeight: 200 }, { ...legacySquat, topSetWeight: 300 }];
@@ -563,7 +564,7 @@ describe('validation and history', () => {
 		def.cycle!.weeks[0].exposures[0].name = '';
 		expect(() => validateCycle(def, [bench, squat])).not.toThrow();
 	});
-	it('only compares matching exercise/iteration/week/exposure and planned structure', () => {
+	it('only compares matching exercise/week and planned structure', () => {
 		const first = start();
 		const exercise = first.workout.exercises[0];
 		const result = completed(first)[0][0];
@@ -575,6 +576,8 @@ describe('validation and history', () => {
 		expect(findPreviousWorkoutSets([row], first.workout.id, first)?.[0][0]).toEqual({ weight: 130, reps: 5 });
 		const next = start(definition(), [bench, squat], finishCycle(first, completed(first)).progress);
 		expect(findPreviousWorkoutSets([row], next.workout.id, next)?.[0][0]).toBeUndefined();
+		const repeated = selectCycleWeek(next, 1, [bench, squat], {}, ids);
+		expect(findPreviousWorkoutSets([row], repeated.workout.id, repeated)?.[0][0]).toEqual({ weight: 130, reps: 5 });
 		const changed = { ...row, plannedTemplate: { ...row.plannedTemplate!, minReps: 99 } };
 		expect(findPreviousWorkoutSets([changed], first.workout.id, first)?.[0][0]).toBeUndefined();
 	});
@@ -657,7 +660,7 @@ describe('refreshing saved cycle sessions', () => {
 });
 
 describe('discarding an unfinished session', () => {
-	it('releases first-stage iterations so edits apply, but keeps mid-iteration exercises frozen', () => {
+	it('releases week-1 exercises so edits apply, but keeps later weeks frozen', () => {
 		const first = start();
 		const discarded = discardCycleSession(first);
 		expect(discarded.revision).toBe(first.progress.revision + 1);
@@ -666,7 +669,7 @@ describe('discarding an unfinished session', () => {
 		for (const template of edited.cycle!.weeks[0].exposures[0].templates) template.sets[0].percentage = .5;
 		const restarted = start(edited, [bench, squat], discarded);
 		expect(restarted.workout.exercises[0].sets[0].weight).toBe(100);
-		expect(restarted.workout.exercises[0].cycleStage).toMatchObject({ week: 1, iteration: 1 });
+		expect(restarted.workout.exercises[0].cycleStage).toMatchObject({ week: 1 });
 
 		// Complete bench only; squat stays on its first stage.
 		const results = completed(restarted);
@@ -713,7 +716,6 @@ describe('discarding an unfinished session', () => {
 			expect(replacement.progress.revision).toBe(9);
 			expect(replacement.occurrenceId).toBe('new-appointment');
 			expect(replacement.workout.exercises.map((exercise) => exercise.cycleStage?.week)).toEqual([2, 1]);
-			expect(replacement.workout.exercises.map((exercise) => exercise.cycleStage?.iteration)).toEqual([1, 1]);
 			expect(replacement.workout.exercises[0].sets[0].weight).toBe(175);
 			expect(() => finishCycle(stale, results, replacement.progress)).toThrow('current cycle progress');
 			expect(current).toEqual(before);
@@ -731,7 +733,7 @@ describe('discarding an unfinished session', () => {
 	});
 
 	describe('resetting an unfinished cycle', () => {
-		it('replaces mixed frozen stages with current first-week prescriptions without advancing iterations', () => {
+		it('replaces mixed frozen weeks with current first-week prescriptions', () => {
 			const first = start();
 			const results = completed(first);
 			results[1][0].completed = false;
@@ -742,8 +744,8 @@ describe('discarding an unfinished session', () => {
 			const reset = resetCycleSession(active, edited, [{ ...bench, trainingMax: 250 }, squat], {}, ids);
 			expect(reset.id).not.toBe(active.id);
 			expect(reset.progress.revision).toBe(active.progress.revision + 1);
-			expect(reset.progress.exercises.map((item) => [item.cursor, item.iteration, item.complete]))
-				.toEqual([[0, 1, false], [0, 1, false]]);
+			expect(reset.progress.exercises.map((item) => [item.cursor, item.complete]))
+				.toEqual([[0, false], [0, false]]);
 			expect(reset.workout.exercises.map((exercise) => exercise.cycleStage?.week)).toEqual([1, 1]);
 			expect(reset.workout.exercises[0].sets[0].weight).toBe(125);
 			expect(reset.progress.exercises[0].completedResults).toBeUndefined();
@@ -751,14 +753,12 @@ describe('discarding an unfinished session', () => {
 			expect(active.workout.exercises[0].cycleStage?.week).toBe(2);
 		});
 
-		it('keeps the current iteration number and calendar occurrence when restarting a later iteration', () => {
+		it('keeps the calendar occurrence when restarting', () => {
 			const active = start();
-			active.progress.exercises[0].iteration = 3;
 			active.occurrenceId = 'scheduled';
 			const reset = resetCycleSession(active, definition(), [bench, squat], {}, ids);
 			expect(reset.occurrenceId).toBe('scheduled');
-			expect(reset.workout.exercises[0].cycleStage).toMatchObject({ week: 1, iteration: 3 });
-			expect(reset.workout.exercises[1].cycleStage).toMatchObject({ week: 1, iteration: 1 });
+			expect(reset.workout.exercises.map((exercise) => exercise.cycleStage?.week)).toEqual([1, 1]);
 		});
 
 		it('leaves the active draft intact when the edited first week cannot be resolved', () => {
@@ -770,11 +770,17 @@ describe('discarding an unfinished session', () => {
 		});
 	});
 
-	it('keeps iteration numbering when releasing a later iteration', () => {
-		const snapshot = start();
-		snapshot.progress.exercises = snapshot.progress.exercises.map((item) => ({ ...item, iteration: 3 }));
-		const released = discardCycleSession(snapshot);
-		expect(released.exercises.every((item) => item.complete && item.iteration === 2)).toBe(true);
-		expect(start(definition(), [bench, squat], released).workout.exercises[0].cycleStage?.iteration).toBe(3);
+	it('drops counters saved by older versions when resuming', () => {
+		const first = start();
+		const legacy = JSON.parse(JSON.stringify(finishCycle(first, completed(first)).progress));
+		for (const item of legacy.exercises) Object.assign(item, { iteration: 3, iterationId: 'old' });
+		const next = start(definition(), [bench, squat], legacy);
+		for (const item of next.progress.exercises) {
+			expect(item).not.toHaveProperty('iteration');
+			expect(item).not.toHaveProperty('iterationId');
+		}
+		expect(next.workout.exercises[0].cycleStage).toEqual({
+			exerciseId: 'bench', week: 2, weekCount: 4, exposure: 1, exposureCount: 1, weekName: '3s', exposureName: 'Main lifts',
+		});
 	});
 });

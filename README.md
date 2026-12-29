@@ -57,7 +57,7 @@ especially for light warmups and deloads. TM increases remain reviewed after
 completing the deload: 10 lb for squat/deadlift and 5 lb for bench/press by default.
 
 Older multi-session week definitions open as successive single-workout weeks
-without dropping prescriptions. Already-started iterations and historical
+without dropping prescriptions. Cycles already in progress and historical
 workouts retain their original frozen prescriptions.
 
 ## Development model

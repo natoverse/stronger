@@ -63,7 +63,6 @@ export function findPreviousWorkoutSets(
 				const stage = exercise.cycleStage!;
 				const matching = logRows.filter((row) => row.workoutId === workoutId
 					&& row.cycleStage?.exerciseId === stage.exerciseId
-					&& row.cycleStage.iterationId === stage.iterationId
 					&& row.cycleStage.week === stage.week
 					&& row.cycleStage.exposure === stage.exposure);
 				const latest = matching.map((row) => row.startTime).sort().slice(-1)[0];

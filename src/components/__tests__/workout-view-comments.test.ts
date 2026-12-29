@@ -77,7 +77,7 @@ describe('workout set comments', () => {
 				id: 'cycle', name: 'Cycle', favorite: false, exercises: [{
 					liftId: 'squat', name: 'Squat', role: 'primary', sets: [],
 					cycleStage: {
-						exerciseId: 'squat', iterationId: 'iteration', iteration: 1,
+						exerciseId: 'squat',
 						week: 2, weekCount: 2, weekName: 'Deload',
 						exposure: 1, exposureCount: 1, exposureName: 'Workout',
 					},

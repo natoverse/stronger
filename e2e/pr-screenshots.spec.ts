@@ -205,9 +205,9 @@ test('set starting TM to 90% of 1RM once and preview default work sets', async (
 	await page.getByRole('button', { name: 'Workouts', exact: true }).click()
 	await page.locator('.default-program-library summary').click()
 	await page.getByRole('button', { name: 'Copy 5/3/1 — Bench Press to my library', exact: true }).click()
-	await page.getByRole('button', { name: 'Preview week', exact: true }).click()
-	const weights = page.locator('.cycle-preview-sets strong')
-	await expect(weights).toHaveText(['95 lbs', '95 lbs', '110 lbs', '115 lbs', '135 lbs', '155 lbs'])
+	await page.getByRole('button', { name: 'Preview cycle', exact: true }).click()
+	const weights = page.locator('.cycle-preview-week').first().locator('.cycle-preview-sets strong')
+	await expect(weights).toHaveText(['5 × 45 lbs', '5 × 95 lbs', '5 × 95 lbs', '3 × 110 lbs', '5 × 115 lbs', '5 × 135 lbs', '5+ × 155 lbs'])
 })
 
 test('toggle wellness averages without changing existing reference lines', async ({ page }) => {
@@ -394,7 +394,7 @@ test('recover a conflicting saved workout with cancellation, scoped discard, and
 	const replacement = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)
 	expect(replacement.snapshot.id).not.toBe(stale.snapshot.id)
 	expect(replacement.snapshot.progress.revision).toBeGreaterThan(stale.snapshot.progress.revision)
-	expect(replacement.snapshot.workout.exercises[0].cycleStage.iteration).toBe(2)
+	expect(replacement.snapshot.workout.exercises[0].cycleStage).not.toHaveProperty('iteration')
 	expect(await page.evaluate(() => [
 		localStorage.getItem('stronger_workout_draft:mock:mock-lower'),
 		localStorage.getItem('stronger_workout_draft:other-user:mock-upper'),

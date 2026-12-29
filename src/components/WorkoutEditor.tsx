@@ -673,16 +673,16 @@ export function WorkoutEditor({
 						<button type="button" disabled={weekIndex === 0} onClick={() => {
 							updateWeeks((items) => moveItem(items, weekIndex, weekIndex - 1));
 							setWeekIndex(weekIndex - 1);
-						}}><ArrowUp size={16} /> Move week up</button>
+						}} aria-label="Move week up"><ArrowUp size={16} /> Up</button>
 						<button type="button" disabled={weekIndex === cycle.weeks.length - 1} onClick={() => {
 							updateWeeks((items) => moveItem(items, weekIndex, weekIndex + 1));
 							setWeekIndex(weekIndex + 1);
-						}}><ArrowDown size={16} /> Move week down</button>
-						<button type="button" onClick={() => appendWeek(copyWeek(week))}><Copy size={16} /> Duplicate week</button>
+						}} aria-label="Move week down"><ArrowDown size={16} /> Down</button>
+						<button type="button" onClick={() => appendWeek(copyWeek(week))} aria-label="Duplicate week"><Copy size={16} /> Duplicate</button>
 						<button type="button" onClick={() => {
 							updateWeeks((items) => items.filter((_, index) => index !== weekIndex));
 							setWeekIndex(Math.max(0, weekIndex - 1));
-						}}><Trash2 size={16} /> Delete week</button>
+						}} aria-label="Delete week"><Trash2 size={16} /> Delete</button>
 					</div>
 				</>}
 				<button type="button" className="btn-add-exercise" onClick={() => appendWeek()}><Plus size={18} /> Add week</button>
@@ -810,7 +810,7 @@ export function WorkoutEditor({
 											))}
 										</select>
 										<label className="editor-number-field">
-											<span className="editor-mobile-label">Percent</span>
+											<span className="editor-mobile-label">%</span>
 											<input
 											type="text"
 											inputMode="decimal"
@@ -912,7 +912,7 @@ export function WorkoutEditor({
 											})()}
 										</div>
 										<label className="editor-number-field">
-											<span className="editor-mobile-label">Min reps</span>
+											<span className="editor-mobile-label">Min</span>
 											<input
 											type="text"
 											inputMode="numeric"
@@ -928,7 +928,7 @@ export function WorkoutEditor({
 											/>
 										</label>
 										<label className="editor-number-field">
-											<span className="editor-mobile-label">Max reps</span>
+											<span className="editor-mobile-label">Max</span>
 											<input
 											type="text"
 											inputMode="numeric"

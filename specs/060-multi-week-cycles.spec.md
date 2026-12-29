@@ -169,6 +169,9 @@ These decisions supersede the earlier within-week exposure requirements and the 
 
 - Replace the picker and its “Next pending week” option with previous/next arrows around the current week number. The arrows wrap at the ends. One-week workouts don't need navigation; an existing mixed-week workout still labels its exercises accurately.
 - Display week numbers, not exposure/session or iteration counters, in workout, finish, and history views. Keep saved identifiers for progression, history, and draft compatibility; rolling over reads as returning to the first week.
+- Supersedes the earlier iteration-number policy: a cycle is an ordered list of weekly workouts with a pointer per exercise. Remove `iteration`/`iterationId` from cycle progress and exercise stages; finishing the last week wraps to week 1. Discard and reset no longer adjust counters. Resuming drops counters saved by older versions; existing history rows remain unchanged.
+- Previous-set comparisons match the same exercise, week, and planned sets, so repeating a week (in this cycle or a later pass) shows its last performance.
+- On phones, the editor shows each set in two compact rows: type, %, and basis, then min/max reps, AMRAP, note, reorder, and delete. Week actions fit one row of short icon buttons, with full accessible names.
 
 ## Notes
 

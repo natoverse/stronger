@@ -23,7 +23,7 @@ const definition: WorkoutDefinition = {
 	},
 };
 const stage = (overrides: Partial<ExerciseCycleStage> = {}): ExerciseCycleStage => ({
-	exerciseId: 'squat', iterationId: 'iteration-1', iteration: 1,
+	exerciseId: 'squat',
 	week: 2, weekCount: 4, exposure: 1, exposureCount: 1, weekName: '3s', exposureName: 'Main',
 	...overrides,
 });
@@ -249,7 +249,7 @@ describe('cycle stage labels and history', () => {
 		const markup = renderToStaticMarkup(createElement(WorkoutSelect, { workouts: [mixed], onSelect: () => undefined }));
 		expect(markup).toContain('Squat: Week 2/4');
 		expect(markup).toContain('Bench: Week 3/4');
-		mixed.exercises[1].cycleStage = stage({ exerciseId: 'bench', week: 2, exposure: 2, exposureCount: 2, iteration: 3 });
+		mixed.exercises[1].cycleStage = stage({ exerciseId: 'bench', week: 2, exposure: 2, exposureCount: 2 });
 		expect(workoutCycleLabels(mixed)).toEqual(['Week 2/4']);
 	});
 
@@ -265,7 +265,8 @@ describe('cycle stage labels and history', () => {
 
 	it('history shows the week and frozen planned target without internal counters', () => {
 		const logged = row({
-			cycleStage: stage({ iteration: 3, exposure: 2, exposureCount: 2 }),
+			// Older history rows still carry an iteration counter.
+			cycleStage: { ...stage({ exposure: 2, exposureCount: 2 }), iteration: 3 } as ExerciseCycleStage,
 			plannedTemplate: {
 				setType: 'work', percentage: 0.7, weightBasis: { kind: 'trainingMax' },
 				minReps: 3, maxReps: 3, amrap: true,

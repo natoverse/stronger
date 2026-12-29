@@ -39,7 +39,7 @@ export function hasTrainingMaxWork(template: ExerciseTemplate): boolean {
 	return template.sets.some((set) => set.setType !== 'warmup' && set.weightBasis.kind === 'trainingMax');
 }
 
-/** Normalize definitions only; frozen iterations and session snapshots keep their original stages. */
+/** Normalize definitions only; in-progress cycles and saved drafts keep their original weeks. */
 export function normalizeCycle(definition: WorkoutDefinition): CycleDefinition {
 	const cycle: CycleDefinition = structuredClone(definition.cycle ?? {
 		baseline: 'topSet',
@@ -174,14 +174,14 @@ function refreshExerciseInputs(
 	options: { roundWarmupPlateMath?: boolean },
 ): ExerciseCycleProgress {
 	for (const step of exercise.steps) validateTemplate(step.template, configs, exercise.baseline);
-	return {
-		...structuredClone(exercise),
-		configs: structuredClone(configs),
-		roundWarmupPlateMath: options.roundWarmupPlateMath ?? false,
-	};
+	const copy = structuredClone(exercise) as ExerciseCycleProgress & { iteration?: number; iterationId?: string };
+	// Drop counters stored by older versions.
+	delete copy.iteration;
+	delete copy.iterationId;
+	return { ...copy, configs: structuredClone(configs), roundWarmupPlateMath: options.roundWarmupPlateMath ?? false };
 }
 
-/** Pending iterations retain their prescriptions and stage, but use current library inputs. */
+/** In-progress cycles retain their prescriptions and week, but use current library inputs. */
 export function prepareCycleProgress(
 	definition: WorkoutDefinition,
 	configs: LiftConfig[],
@@ -208,8 +208,7 @@ export function prepareCycleProgress(
 		if (!steps?.length) continue;
 		for (const step of steps) validateTemplate(step.template, configs, cycle.baseline);
 		exercises.push({
-			exerciseId, iterationId: createId(), iteration: (existing?.iteration ?? 0) + 1,
-			cursor: 0, baseline: cycle.baseline, steps: structuredClone(steps),
+			exerciseId, cursor: 0, baseline: cycle.baseline, steps: structuredClone(steps),
 			configs: structuredClone(configs),
 			roundWarmupPlateMath: options.roundWarmupPlateMath ?? false,
 			complete: false,
@@ -247,8 +246,7 @@ export function workoutFromProgress(definition: Pick<WorkoutDefinition, 'id' | '
 				...exercise,
 				sets: exercise.sets.map((set, index) => ({ ...set, prescription: structuredClone(step.template.sets[index]) })),
 				cycleStage: {
-					exerciseId: item.exerciseId, iterationId: item.iterationId, iteration: item.iteration,
-					week: step.week, weekCount: step.weekCount, exposure: step.exposure,
+					exerciseId: item.exerciseId, week: step.week, weekCount: step.weekCount, exposure: step.exposure,
 					exposureCount: step.exposureCount, weekName: step.weekName, exposureName: step.exposureName,
 				},
 			};
@@ -344,22 +342,19 @@ export function refreshDefaultResults(previous: Workout, next: Workout, results:
 }
 
 /**
- * Abandon an unfinished session. Iterations still on their first stage have no
- * completed progression, so they are released and the next start captures the
- * current definition. Mid-iteration exercises keep their prescriptions.
+ * Abandon an unfinished workout. Exercises still on week 1 have no completed
+ * progress, so the next start captures the current definition. Exercises
+ * further into the cycle keep their week and prescriptions.
  * The revision advances so stale copies of the discarded draft cannot finish.
  */
 export function discardCycleSession(snapshot: CycleSessionSnapshot): CycleProgress {
 	const progress = structuredClone(snapshot.progress);
 	progress.revision += 1;
-	progress.exercises = progress.exercises.flatMap((item) => {
-		if (item.complete || item.cursor > 0) return [item];
-		return item.iteration > 1 ? [{ ...item, iteration: item.iteration - 1, complete: true }] : [];
-	});
+	progress.exercises = progress.exercises.filter((item) => item.complete || item.cursor > 0);
 	return progress;
 }
 
-/** Replace an unfinished session with a fresh first-stage draft without completing an iteration. */
+/** Replace an unfinished workout with a fresh week-1 draft from the current definition. */
 export function resetCycleSession(
 	snapshot: CycleSessionSnapshot,
 	definition: WorkoutDefinition,
@@ -369,9 +364,7 @@ export function resetCycleSession(
 ): CycleSessionSnapshot {
 	if (snapshot.progress.workoutId !== definition.id) throw new Error('Cycle progress belongs to a different workout.');
 	const previous = structuredClone(snapshot.progress);
-	previous.exercises = previous.exercises.map((item) => ({
-		...item, complete: true, iteration: item.complete ? item.iteration : item.iteration - 1,
-	}));
+	previous.exercises = previous.exercises.map((item) => ({ ...item, complete: true }));
 	return createCycleSession(definition, configs, previous, {
 		...options, ...(snapshot.occurrenceId ? { occurrenceId: snapshot.occurrenceId } : {}),
 	}, createId);
