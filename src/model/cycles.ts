@@ -220,11 +220,30 @@ export function prepareCycleProgress(
 		...(previous?.lastSessionId ? { lastSessionId: previous.lastSessionId } : {}) };
 }
 
-export function workoutFromProgress(definition: Pick<WorkoutDefinition, 'id' | 'name' | 'favorite'>, progress: CycleProgress): Workout {
+function sessionExercises(progress: CycleProgress, week?: number) {
+	return progress.exercises.flatMap((item) => {
+		const cursor = week === undefined || item.steps[item.cursor]?.week === week
+			? item.cursor
+			: item.steps.findIndex((step) => step.week === week);
+		return cursor < 0 ? [] : [{ item, cursor }];
+	});
+}
+
+export function cycleWeekOptions(progress: CycleProgress): Array<{ week: number; name: string }> {
+	const weeks = new Map<number, string>();
+	for (const item of progress.exercises) {
+		for (const step of item.steps) {
+			if (!weeks.has(step.week)) weeks.set(step.week, step.weekName);
+		}
+	}
+	return [...weeks].sort(([a], [b]) => a - b).map(([week, name]) => ({ week, name }));
+}
+
+export function workoutFromProgress(definition: Pick<WorkoutDefinition, 'id' | 'name' | 'favorite'>, progress: CycleProgress, week?: number): Workout {
 	return {
 		id: definition.id, name: definition.name, favorite: definition.favorite ?? false,
-		exercises: progress.exercises.map((item) => {
-			const step = item.steps[item.cursor];
+		exercises: sessionExercises(progress, week).map(({ item, cursor }) => {
+			const step = item.steps[cursor];
 			if (!step) throw new Error('Saved exercise stage is invalid.');
 			const exercise = computeExercise(step.template, new Map(item.configs.map((config) => [config.id, config])), {
 				roundWarmupPlateMath: item.roundWarmupPlateMath,
@@ -240,6 +259,25 @@ export function workoutFromProgress(definition: Pick<WorkoutDefinition, 'id' | '
 				},
 			};
 		}),
+	};
+}
+
+export function selectCycleWeek(
+	snapshot: CycleSessionSnapshot,
+	week: number | undefined,
+	configs: LiftConfig[],
+	options: { roundWarmupPlateMath?: boolean } = {},
+	createId: () => string = () => crypto.randomUUID(),
+): CycleSessionSnapshot {
+	const current = refreshCycleSession(snapshot, configs, options);
+	const progress = { ...current.progress, revision: current.progress.revision + 1 };
+	const workout = workoutFromProgress(current.workout, progress, week);
+	if (!workout.exercises.length) throw new Error('This week has no saved workout prescription.');
+	return {
+		id: createId(), progress, workout,
+		templates: sessionExercises(progress, week).map(({ item, cursor }) => structuredClone(item.steps[cursor].template)),
+		...(current.occurrenceId ? { occurrenceId: current.occurrenceId } : {}),
+		...(week !== undefined ? { selectedWeek: week } : {}),
 	};
 }
 
@@ -284,7 +322,7 @@ export function refreshCycleSession(
 		...structuredClone(snapshot.progress),
 		exercises: snapshot.progress.exercises.map((item) => refreshExerciseInputs(item, configs, options)),
 	};
-	return { ...snapshot, progress, workout: workoutFromProgress(snapshot.workout, progress) };
+	return { ...snapshot, progress, workout: workoutFromProgress(snapshot.workout, progress, snapshot.selectedWeek) };
 }
 
 /** Keep session-added exercises/sets while replacing programmed targets. */
@@ -352,8 +390,7 @@ export function exerciseCompleted(template: ExerciseTemplate, results: SetResult
 }
 
 function stageLabel(step: FrozenExerciseStep): string {
-	const week = step.weekCount > 1 ? `Week ${step.week}/${step.weekCount}` : 'Week 1';
-	return `${week}${step.exposureCount > 1 ? ` · Session ${step.exposure}/${step.exposureCount}` : ''}`;
+	return step.weekCount > 1 ? `Week ${step.week}/${step.weekCount}` : 'Week 1';
 }
 
 /** A confirmation advances each completed exercise once, never once per set/date. */
@@ -378,9 +415,9 @@ export function finishCycle(
 	const evaluationConfigs = new Map<string, LiftConfig>();
 	const trainingMaxProposals = new Map<string, TrainingMaxProposal>();
 	const transitions: CycleTransition[] = [];
-	progress.exercises.forEach((item, index) => {
-		const completedStep = item.cursor;
-		const step = item.steps[item.cursor];
+	sessionExercises(progress, snapshot.selectedWeek).forEach(({ item, cursor: completedStep }, index) => {
+		item.cursor = completedStep;
+		const step = item.steps[completedStep];
 		const completed = exerciseCompleted(step.template, results[index]);
 		const boundary = completed && item.cursor === item.steps.length - 1;
 		if (completed) {
@@ -409,7 +446,7 @@ export function finishCycle(
 			evaluationConfigs.set(config.id, config);
 		} else if (completed) {
 			item.completedResults = [
-				...(item.completedResults ?? []),
+				...(item.completedResults ?? []).filter((entry) => entry.step !== completedStep),
 				{ step: completedStep, results: structuredClone(results[index] ?? []) },
 			];
 			if (boundary) {

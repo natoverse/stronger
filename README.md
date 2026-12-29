@@ -36,6 +36,8 @@ configuration. Optional Calendar synchronization uses the separate
 A cycle contains one planned workout per program week. Create separate cycles
 for additional weekly workouts. Confirmed exercise completion advances the plan;
 missing a calendar date does not skip a week.
+In an open workout, use **Cycle week** to repeat an earlier week or jump ahead.
+Finish the selected week to continue from there next time.
 
 Expand **Default program library** on the workout page to copy a repository
 program into an editable draft, then save it to your library. Copies get fresh

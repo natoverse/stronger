@@ -295,6 +295,42 @@ test('refresh cycle weights from the library in previews, next weeks, and resume
 	expect(refreshed.results.map((sets: Array<{ actualWeight: number }>) => sets.map((set) => set.actualWeight))).toEqual([[200, 123, 400]])
 })
 
+test('switch cycle weeks while working out and advance from the selected week', async ({ page }) => {
+	await page.goto('?mock=1#/')
+	const library = page.locator('.default-program-library')
+	await library.locator('summary').click()
+	await library.getByRole('button', { name: 'Copy 5/3/1 — Bench Press to my library', exact: true }).click()
+	await page.getByRole('button', { name: 'Save', exact: true }).click()
+	await page.getByRole('button', { name: 'More…', exact: true }).click()
+	await page.locator('.workout-card').filter({ hasText: '5/3/1 — Bench Press' }).click()
+	const workoutHash = new URL(page.url()).hash
+	const picker = page.getByLabel('Cycle week', { exact: true })
+	const stage = page.locator('.exercise-card .finish-note')
+	const firstSet = page.locator('.set-checkbox input').first()
+	await expect(stage).toContainText('Week 1/4')
+	await firstSet.check()
+
+	page.once('dialog', (dialog) => dialog.dismiss())
+	await picker.selectOption('3')
+	await expect(stage).toContainText('Week 1/4')
+	await expect(firstSet).toBeChecked()
+
+	page.once('dialog', (dialog) => dialog.accept())
+	await picker.selectOption('3')
+	await expect(stage).toContainText('Week 3/4')
+	await expect(stage).not.toContainText('Session')
+	await expect(firstSet).not.toBeChecked()
+
+	await page.getByRole('button', { name: 'Back', exact: true }).click()
+	await page.evaluate((hash) => { window.location.hash = hash }, workoutHash)
+	await expect(picker).toHaveValue('3')
+	for (const checkbox of await page.locator('.set-checkbox input').all()) await checkbox.check()
+	await page.getByRole('button', { name: 'Finish', exact: true }).click()
+	await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+	await page.evaluate((hash) => { window.location.hash = hash }, workoutHash)
+	await expect(stage).toContainText('Week 4/4')
+})
+
 test('resume a compatible workout instead of a stale local revision', async ({ page }) => {
 	await page.goto('?mock=1#/workout/mock-upper')
 	await expect(page.getByRole('heading', { name: 'Upper Strength', exact: true })).toBeVisible()

@@ -213,10 +213,18 @@ describe('cycle storage', () => {
 			{ type: 'set', path: '/users/alice/workoutDrafts/531', data: { ...replacement, startTime: 'new-start' } },
 		])
 		expect(trackMutation).toHaveBeenCalledWith('alice', 'cycleReset:session-2', expect.any(Function), expect.objectContaining({
-			supersedes: ['cycleStart:session-1', 'cycleDraft:session-1'],
+			supersedes: ['cycleStart:session-1', 'cycleDraft:session-1', 'cycleReset:session-1'],
 		}))
 		await expect(resetCycleSessionDraft('alice', old, { ...replacement, progress: old.progress })).rejects.toThrow('revision once')
 		expect(state.commits).toHaveLength(1)
+	})
+
+	it('restores a manually selected week from the replacement draft', async () => {
+		const old = makeSnapshot()
+		const replacement = { ...old, id: 'session-2', progress: { ...old.progress, revision: 2 }, selectedWeek: 1 }
+		await resetCycleSessionDraft('alice', old, { ...replacement, startTime: 'original-start' })
+		state.cache.set('/users/alice/workoutDrafts', [state.commits[0][1].data as CycleSessionSnapshot])
+		expect(await readCycleDrafts('alice')).toEqual([{ ...replacement, startTime: 'original-start' }])
 	})
 
 	it('preserves occurrence, exercise stage, and each planned template through row grouping', () => {

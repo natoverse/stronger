@@ -5,6 +5,7 @@ import { useWakeLock } from '../hooks/useWakeLock.js';
 import { saveDraft } from '../hooks/useWorkoutDraft.js';
 import { useRestTimer, resolveTimerExercise, formatElapsed } from '../hooks/useRestTimer.js';
 import { refreshDefaultResults } from '../model/cycles.js';
+import { formatCycleStage } from '../model/schedule.js';
 
 interface WorkoutViewProps {
 	workout: Workout;
@@ -21,6 +22,10 @@ interface WorkoutViewProps {
 	/** Throw away the saved in-progress session so the next start uses the current setup. */
 	onDiscard?: () => void;
 	onResetCycle?: () => void;
+	cycleWeeks: Array<{ week: number; name: string }>;
+	selectedCycleWeek?: number;
+	onSelectCycleWeek: (week: number | undefined) => void;
+	hasDraftAdditions: boolean;
 	resetError?: string | null;
 	userId?: string;
 	onDraftChange?: (workout: Workout, results: SetResult[][]) => void;
@@ -68,7 +73,7 @@ function initResults(workout: Workout): SetResult[][] {
 	);
 }
 
-export function WorkoutView({ workout, previousSets, startTime, draftResults, appSettings, configs, onBack, onFinish, onDiscard, onResetCycle, resetError, userId, onDraftChange }: WorkoutViewProps) {
+export function WorkoutView({ workout, previousSets, startTime, draftResults, appSettings, configs, onBack, onFinish, onDiscard, onResetCycle, cycleWeeks, selectedCycleWeek, onSelectCycleWeek, hasDraftAdditions, resetError, userId, onDraftChange }: WorkoutViewProps) {
 	const { active: wakeLockActive, reacquire: reacquireWakeLock } = useWakeLock(appSettings.keepScreenOn);
 
 	const [results, setResults] = useState<SetResult[][]>(() => {
@@ -241,6 +246,17 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 		onResetCycle();
 	}
 
+	function handleCycleWeekChange(value: string) {
+		const week = value ? Number(value) : undefined;
+		const hasEdits = hasDraftAdditions || results.some((sets, ei) => sets.some((result, si) => {
+			const target = workout.exercises[ei]?.sets[si];
+			return !target || result.completed || result.actualWeight !== target.weight
+				|| result.actualReps !== target.maxReps || (result.actualSetType ?? target.setType) !== target.setType;
+		}));
+		if (hasEdits && !window.confirm('Change cycle week? This replaces the unfinished workout and clears its set entries. Completed workout history will not change.')) return;
+		onSelectCycleWeek(week);
+	}
+
 	return (
 		<div className="workout-view">
 			<header className="workout-header">
@@ -272,6 +288,18 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 				</div>
 			</header>
 
+			{cycleWeeks.length > 1 && (
+				<div className="workout-week-picker">
+					<label htmlFor="workout-cycle-week">Cycle week</label>
+					<select id="workout-cycle-week" className="editor-select" value={selectedCycleWeek ?? ''} onChange={(event) => handleCycleWeekChange(event.target.value)}>
+						<option value="">Next pending week</option>
+						{cycleWeeks.map(({ week, name }) => (
+							<option key={week} value={week}>Week {week}{name && name !== `Week ${week}` ? ` — ${name}` : ''}</option>
+						))}
+					</select>
+				</div>
+			)}
+
 			{allExercises.map((exercise, exerciseIdx) => {
 				const allSets = [...exercise.sets, ...addedSets[exerciseIdx]];
 				return (
@@ -280,10 +308,9 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 						{exercise.name}
 						<span className={`role-tag role-${exercise.role}`}>{exercise.role}</span>
 					</h2>
-					{exercise.cycleStage && (exercise.cycleStage.weekCount > 1 || exercise.cycleStage.exposureCount > 1) && (
+					{exercise.cycleStage && exercise.cycleStage.weekCount > 1 && (
 						<p className="finish-note">
-							Week {exercise.cycleStage.week}/{exercise.cycleStage.weekCount} — {exercise.cycleStage.weekName}
-							{' · '}Session {exercise.cycleStage.exposure}/{exercise.cycleStage.exposureCount} — {exercise.cycleStage.exposureName}
+							{formatCycleStage(exercise.cycleStage)}
 							{' · '}Iteration {exercise.cycleStage.iteration}
 						</p>
 					)}

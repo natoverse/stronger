@@ -159,6 +159,12 @@ These decisions supersede the earlier within-week exposure requirements and the 
 
 - Calendar entries show the workout title or its custom label, without cycle week or exercise stage labels. Upcoming dates do not predict which stage will be performed; opening an entry still resolves the next pending work, and home cards and session details still show stages.
 
+### Choosing a cycle week in a workout — 2026-12-29
+
+- Multi-week workout execution offers a **Cycle week** picker. By default exercises resolve their pending prescriptions; selecting a week loads its frozen prescriptions with current library weights. Hide session/exposure counters without changing legacy stage identities or ordering.
+- Switching weeks replaces the unfinished draft, asking first if there are set edits or added work. Keep the start time, iteration identities and calendar occurrence. The choice survives reload, and discarding the draft does not advance the cycle.
+- Confirming results continues from the selected week: completed exercises advance to their next prescribed step (with normal iteration rollover), incomplete exercises stay on the selected step, and exercises not prescribed that week retain their prior progress. Repeating an earlier week or jumping ahead deliberately changes where the cycle resumes; previous logged sessions remain unchanged.
+
 ## Notes
 
 - Aligns with the manifesto's phone-first, data-driven plans rather than protocol-specific application logic.

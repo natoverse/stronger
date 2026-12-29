@@ -237,6 +237,7 @@ export interface CycleSessionSnapshot {
 	templates: ExerciseTemplate[];
 	progress: CycleProgress;
 	occurrenceId?: string;
+	selectedWeek?: number;
 }
 
 // ---------------------------------------------------------------------------

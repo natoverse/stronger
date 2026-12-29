@@ -564,7 +564,7 @@ export async function discardCycleSessionDraft(
 		return batch.commit()
 	}, {
 		receipt: { path: ['users', uid, 'cycleProgress', workoutId], field: 'revision', value: progress.revision },
-		supersedes: [`cycleStart:${snapshot.id}`, `cycleDraft:${snapshot.id}`],
+		supersedes: [`cycleStart:${snapshot.id}`, `cycleDraft:${snapshot.id}`, `cycleReset:${snapshot.id}`],
 	})
 }
 
@@ -590,7 +590,7 @@ export async function resetCycleSessionDraft(
 		receipt: { path: ['users', uid, 'workoutDrafts', workoutId], field: 'id', value: newSnapshot.id },
 		recovery: frozen,
 		onRejected: () => restoreRecoveryDraft(uid, frozen),
-		supersedes: [`cycleStart:${oldSnapshot.id}`, `cycleDraft:${oldSnapshot.id}`],
+		supersedes: [`cycleStart:${oldSnapshot.id}`, `cycleDraft:${oldSnapshot.id}`, `cycleReset:${oldSnapshot.id}`],
 	})
 }
 
@@ -654,7 +654,7 @@ export async function finishCycleSession(
 	}, {
 		receipt: { path: ['users', uid, 'workoutSessions', sessionDocumentId], field: 'cycleSnapshot.id', value: snapshot.id },
 		recovery: frozen,
-		supersedes: [`cycleStart:${snapshot.id}`, `cycleDraft:${snapshot.id}`],
+		supersedes: [`cycleStart:${snapshot.id}`, `cycleDraft:${snapshot.id}`, `cycleReset:${snapshot.id}`],
 		onRejected: () => restoreRecoveryDraft(uid, frozen),
 	})
 	return flattenWorkoutSessions([session])

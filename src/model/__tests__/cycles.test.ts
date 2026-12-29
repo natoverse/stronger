@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutDefinition } from '../../data/sample-workouts.js';
-import { createCycleSession, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, validateCycle, workoutFromProgress } from '../cycles.js';
+import { createCycleSession, cycleWeekOptions, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, selectCycleWeek, validateCycle, workoutFromProgress } from '../cycles.js';
 import { selectCycleDraft } from '../cycle-drafts.js';
 import { computeSetWeight } from '../compute.js';
 import { computeProgression } from '../progression.js';
@@ -42,6 +42,49 @@ const completed = (snapshot: CycleSessionSnapshot): SetResult[][] => snapshot.wo
 	exercise.sets.map((s) => ({ actualWeight: s.weight, actualReps: s.minReps, actualSetType: s.setType, completed: true })));
 
 describe('classic four-week training max cycle', () => {
+	it('repeats an earlier week and then advances from the performed prescription', () => {
+		const def = definition();
+		const first = start(def);
+		const weekTwo = start(def, [bench, squat], finishCycle(first, completed(first)).progress);
+		const weekThree = createCycleSession(def, [bench, squat], finishCycle(weekTwo, completed(weekTwo)).progress, {
+			occurrenceId: 'appointment',
+		}, ids);
+		def.cycle!.weeks[0].exposures[0].templates[0].sets = [set(.01, 1)];
+		const repeated = selectCycleWeek(weekThree, 1, [{ ...bench, trainingMax: 300 }, squat], {}, ids);
+		expect(repeated).toMatchObject({ occurrenceId: 'appointment', selectedWeek: 1 });
+		expect(repeated.id).not.toBe(weekThree.id);
+		expect(repeated.progress.revision).toBe(weekThree.progress.revision + 1);
+		expect(repeated.workout.exercises[0].cycleStage).toEqual(first.workout.exercises[0].cycleStage);
+		expect(repeated.templates[0].sets).toEqual(tables[0]);
+		expect(repeated.workout.exercises[0].sets.map((s) => s.weight)).toEqual([195, 225, 255]);
+		expect(() => finishCycle(weekThree, completed(weekThree), repeated.progress)).toThrow('current cycle progress');
+		expect(discardCycleSession(repeated).exercises.map((item) => item.cursor)).toEqual([2, 2]);
+		const finished = finishCycle(repeated, completed(repeated), repeated.progress);
+		expect(start(def, [bench, squat], finished.progress).workout.exercises.map((ex) => ex.cycleStage?.week)).toEqual([2, 2]);
+	});
+
+	it('resumes a skipped-to week and advances only its completed exercises', () => {
+		const def = definition();
+		def.cycle!.weeks[2].exposures[0].templates.shift();
+		const first = start(def);
+		expect(cycleWeekOptions(first.progress)).toEqual([
+			{ week: 1, name: '5s' }, { week: 2, name: '3s' }, { week: 3, name: '5/3/1' }, { week: 4, name: 'Deload' },
+		]);
+		const skipped = selectCycleWeek(first, 3, [bench, squat], {}, ids);
+		const restored = refreshCycleSession(JSON.parse(JSON.stringify(skipped)), [bench, squat]);
+		expect(restored).toEqual(skipped);
+		expect(restored.templates.map((template) => template.liftId)).toEqual(['squat']);
+		expect(restored.workout.exercises.map((ex) => [ex.liftId, ex.cycleStage?.week])).toEqual([['squat', 3]]);
+		const results = completed(restored);
+		results[0][0].completed = false;
+		expect(finishCycle(restored, results).transitions).toEqual([
+			expect.objectContaining({ exerciseId: 'squat', completed: false, next: 'Week 3/4' }),
+		]);
+		const finished = finishCycle(restored, completed(restored));
+		expect(start(def, [bench, squat], finished.progress).workout.exercises.map((ex) => ex.cycleStage?.week)).toEqual([1, 4]);
+		expect(selectCycleWeek(restored, undefined, [bench, squat], {}, ids)).not.toHaveProperty('selectedWeek');
+	});
+
 	it('computes all twelve percentages/reps and keeps independent lift TMs through deload', () => {
 		const expected = [[130, 150, 170], [140, 160, 180], [150, 170, 190], [80, 100, 120]];
 		const expectedSquat = [[195, 225, 255], [210, 240, 270], [225, 255, 285], [120, 150, 180]];
@@ -254,7 +297,7 @@ describe('normalization and policy compatibility', () => {
 		const before = structuredClone(restored);
 		const normalized = { ...def, cycle: normalizeCycle(def) };
 		const firstReview = finishCycle(restored, completed(restored));
-		expect(firstReview.transitions[0]).toMatchObject({ current: 'Week 1/4 · Session 1/2', next: 'Week 1/4 · Session 2/2' });
+		expect(firstReview.transitions[0]).toMatchObject({ current: 'Week 1/4', next: 'Week 1/4' });
 		let next = start(normalized, [{ ...bench, trainingMax: 999 }, squat], firstReview.progress);
 		expect(next.workout.exercises[0].cycleStage).toMatchObject({ week: 1, weekCount: 4, exposure: 2, exposureCount: 2 });
 		expect(next.progress.exercises[0].steps).toEqual(restored.progress.exercises[0].steps);

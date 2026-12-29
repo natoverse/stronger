@@ -168,7 +168,7 @@ describe('occurrence-aware schedule completion', () => {
 describe('cycle stage labels and history', () => {
 	it('omits redundant session information for normalized single-workout weeks', () => {
 		expect(formatCycleStage(stage())).toBe('Week 2/4 — 3s');
-		expect(formatCycleStage(stage({ exposure: 2, exposureCount: 2 }))).toBe('Week 2/4 — 3s · Exposure 2/2 — Main');
+		expect(formatCycleStage(stage({ exposure: 2, exposureCount: 2 }))).toBe('Week 2/4 — 3s');
 	});
 	it('leaves single-week cards unchanged and shows a shared week only for aligned exercises', () => {
 		expect(workoutCycleLabels({ ...workout, exercises: [{ ...workout.exercises[0], cycleStage: stage({ week: 1, weekCount: 1 }) }] })).toEqual([]);
@@ -251,7 +251,7 @@ describe('cycle stage labels and history', () => {
 		expect(markup).toContain('Bench: Week 3/4');
 		mixed.exercises[1].cycleStage = stage({ exerciseId: 'bench', week: 2, exposure: 2, exposureCount: 2 });
 		expect(workoutCycleLabels(mixed)).toHaveLength(2);
-		expect(workoutCycleLabels(mixed)[1]).toContain('Exposure 2/2');
+		expect(workoutCycleLabels(mixed)[1]).toBe('Bench: Week 2/4 — 3s · Iteration 1');
 	});
 
 	it('shows actionable errors and disables invalid workout starts', () => {
@@ -277,7 +277,7 @@ describe('cycle stage labels and history', () => {
 			session, workoutNames: new Map(), onSave: async () => undefined, onClose: () => undefined,
 		}));
 		expect(markup).toContain('Week 2/4');
-		expect(markup).toContain('Exposure 2/2');
+		expect(markup).not.toContain('Exposure 2/2');
 		expect(markup).toContain('Iteration 3');
 		expect(markup).toContain('Planned: 140 × 3+ (70% TM)');
 		expect(session.rows[0]).toBe(logged);

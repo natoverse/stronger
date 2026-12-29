@@ -97,10 +97,7 @@ export function pairScheduledSessions<S extends ScheduleSessionLike>(
 
 export function formatCycleStage(stage: ExerciseCycleStage): string {
 	return `Week ${stage.week}/${stage.weekCount}`
-		+ (stage.weekName ? ` — ${stage.weekName}` : '')
-		+ (stage.exposureCount > 1
-			? ` · Exposure ${stage.exposure}/${stage.exposureCount}${stage.exposureName ? ` — ${stage.exposureName}` : ''}`
-			: '');
+		+ (stage.weekName ? ` — ${stage.weekName}` : '');
 }
 
 /** One-week cards stay familiar; independently progressing exercises must not imply a global stage. */
@@ -118,8 +115,7 @@ export function workoutCycleLabels(workout: Workout, completedRows?: ParsedLogRo
 		&& stage.week === first.week && stage.weekCount === first.weekCount
 		&& stage.exposure === first.exposure && stage.exposureCount === first.exposureCount
 		&& stage.iteration === first.iteration)) {
-		return [`Week ${first.week}/${first.weekCount}`
-			+ (first.exposureCount > 1 ? ` · Exposure ${first.exposure}/${first.exposureCount}` : '')];
+		return [`Week ${first.week}/${first.weekCount}`];
 	}
 	return exercises.map((exercise) => `${exercise.name}: ${exercise.cycleStage
 		? `${formatCycleStage(exercise.cycleStage)} · Iteration ${exercise.cycleStage.iteration}`

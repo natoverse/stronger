@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Workout, LiftConfig, SetResult, ComputedSet, PreviousSetData, ProgressionProposal, DayFlags, DayFlagEntry, WorkoutScheduleEntry, CardioActivity, AppSettings, AppBooleanSettingKey, AppNumericSettingKey, GarminWellnessEntry } from './model/index.js';
 import { REST_ID } from './model/index.js';
 import type { CycleProgress, CycleSessionSnapshot } from './model/types.js';
-import { createCycleSession, discardCycleSession, finishCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession } from './model/cycles.js';
+import { createCycleSession, cycleWeekOptions, discardCycleSession, finishCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, selectCycleWeek } from './model/cycles.js';
 import { selectCycleDraft } from './model/cycle-drafts.js';
 import { getTrainingMax } from './model/training-max.js';
 import type { BaselineUpdate, CycleFinish } from './model/cycles.js';
@@ -85,6 +85,7 @@ function AppContent() {
   const [draftConflict, setDraftConflict] = useState<{ workout: Workout; occurrenceId?: string } | null>(null);
   const [draftRecoveryError, setDraftRecoveryError] = useState<string | null>(null);
   const [previousSets, setPreviousSets] = useState<PreviousSetData[][] | null>(null);
+  const previousSetsRequestRef = useRef(0);
   const [sessionReady, setSessionReady] = useState(mockMode);
   const [workouts, setWorkouts] = useState<Workout[]>(() => mockData?.workouts ?? []);
   const [startTime, setStartTime] = useState<string | null>(null);
@@ -381,6 +382,7 @@ function AppContent() {
 
   const loadPreviousSets = useCallback(
     async (userId: string, workoutId: string, snapshot?: CycleSessionSnapshot) => {
+      const request = ++previousSetsRequestRef.current;
       try {
         if (connectedUserRef.current !== userId) return;
         // If log data is already loaded, use it directly
@@ -398,7 +400,7 @@ function AppContent() {
         setLogRows(rows);
         logScopesLoadedRef.current.add('all');
         const prev = findPreviousWorkoutSets(rows, workoutId, snapshot);
-        setPreviousSets(prev);
+        if (previousSetsRequestRef.current === request) setPreviousSets(prev);
       } catch {
         // Silently ignore — previous data is optional context
       }
@@ -636,21 +638,25 @@ function AppContent() {
     navigateTo({ view: 'list' });
   }, [activeWorkout, activeSnapshot, firebaseUid, queueSessionMutation, navigateTo]);
 
-  const handleResetCycle = useCallback(() => {
+  const replaceActiveCycleDraft = useCallback((action: { kind: 'reset' } | { kind: 'week'; week?: number }) => {
     if (!activeSnapshot) return;
     const workoutId = activeSnapshot.workout.id;
     const current = cycleProgressRef.current.find((item) => item.workoutId === workoutId);
     if (current?.revision !== activeSnapshot.progress.revision) {
-      setResetError('This workout no longer matches current cycle progress. Resume the current session before resetting.');
+      setResetError('This workout no longer matches current cycle progress. Resume the current session before making changes.');
       return;
     }
     try {
-      const definition = definitions.find((item) => item.id === workoutId);
-      if (!definition) throw new Error('This cycle definition is missing.');
-      const next = resetCycleSession(activeSnapshot, definition, configs, {
-        roundWarmupPlateMath: roundWarmupPlateMathRef.current,
-      });
-      const now = new Date().toISOString();
+      const options = { roundWarmupPlateMath: roundWarmupPlateMathRef.current };
+      let next: CycleSessionSnapshot;
+      if (action.kind === 'reset') {
+        const definition = definitions.find((item) => item.id === workoutId);
+        if (!definition) throw new Error('This cycle definition is missing.');
+        next = resetCycleSession(activeSnapshot, definition, configs, options);
+      } else {
+        next = selectCycleWeek(activeSnapshot, action.week, configs, options);
+      }
+      const now = (action.kind === 'week' && startTime) || new Date().toISOString();
       const uid = firebaseUid ?? 'mock';
       clearTimerSentinel();
       saveDraft({ workoutId, startTime: now, results: [], snapshot: next }, uid);
@@ -674,7 +680,7 @@ function AppContent() {
     } catch (error) {
       setResetError(error instanceof Error ? error.message : String(error));
     }
-  }, [activeSnapshot, configs, definitions, firebaseUid, loadPreviousSets, queueSessionMutation]);
+  }, [activeSnapshot, configs, definitions, firebaseUid, loadPreviousSets, queueSessionMutation, startTime]);
 
   const loadExercisesData = useCallback(async (
     userId: string,
@@ -2114,7 +2120,14 @@ function AppContent() {
         onBack={handleBack}
         onFinish={handleFinish}
         onDiscard={handleDiscard}
-        onResetCycle={handleResetCycle}
+        onResetCycle={() => replaceActiveCycleDraft({ kind: 'reset' })}
+        cycleWeeks={activeSnapshot ? cycleWeekOptions(activeSnapshot.progress) : []}
+        selectedCycleWeek={activeSnapshot?.selectedWeek}
+        onSelectCycleWeek={(week) => replaceActiveCycleDraft({ kind: 'week', week })}
+        hasDraftAdditions={!!activeSnapshot && (
+          activeWorkout.exercises.length !== activeSnapshot.workout.exercises.length
+          || activeWorkout.exercises.some((exercise, index) => exercise.sets.length !== activeSnapshot.workout.exercises[index]?.sets.length)
+        )}
         resetError={resetError}
         userId={firebaseUid ?? 'mock'}
         onDraftChange={handleDraftChange}
