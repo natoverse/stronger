@@ -160,7 +160,6 @@ export function computeSet(
 		minReps: set.minReps,
 		maxReps: set.maxReps,
 		amrap: set.amrap,
-		...(set.comment !== undefined && { comment: set.comment }),
 	};
 }
 

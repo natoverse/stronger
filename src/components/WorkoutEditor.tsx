@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, MessageSquare, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, Plus, Trash2 } from 'lucide-react';
 import type { SetTemplate, WeightBasis, SetType, LiftConfig, ExerciseRole, CycleBaseline, ExerciseTemplate } from '../model/types.js';
 import { computeSetWeight } from '../model/compute.js';
 import { normalizeCycle } from '../model/cycles.js';
@@ -157,7 +157,8 @@ function editableExercises(templates: ExerciseTemplate[]): EditableExercise[] {
 			id: template.id ?? `${template.liftId}:${occurrence}`,
 			liftId: template.liftId,
 			role: template.role,
-			sets: structuredClone(template.sets),
+			// Drop set comments stored by older versions.
+			sets: template.sets.map(({ comment: _, ...set }: SetTemplate & { comment?: string }) => structuredClone(set)),
 		};
 	});
 }
@@ -410,7 +411,6 @@ export function WorkoutEditor({
 	);
 	const [saving, setSaving] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
-	const [commentTarget, setCommentTarget] = useState<{ exerciseIdx: number; setIdx: number } | null>(null);
 	const [weekIndex, setWeekIndex] = useState(0);
 	const [showPreview, setShowPreview] = useState(false);
 	const cycle = workout.cycle!;
@@ -448,7 +448,6 @@ export function WorkoutEditor({
 	const isValid = errors.length === 0;
 
 	const updateWeeks = (update: (weeks: EditableWeek[]) => EditableWeek[]) => {
-		setCommentTarget(null);
 		setWorkout((previous) => {
 			const weeks = update(previous.cycle!.weeks);
 			return { ...previous, cycle: { ...previous.cycle!, weeks }, exercises: weeks[0]?.exposures[0]?.exercises ?? [] };
@@ -656,7 +655,6 @@ export function WorkoutEditor({
 					<span className="editor-field-label">Week to edit</span>
 					<select className="editor-select" value={week?.id ?? ''} onChange={(event) => {
 						setWeekIndex(cycle.weeks.findIndex((item) => item.id === event.target.value));
-						setCommentTarget(null);
 					}}>
 						{!week && <option value="">Add a week below</option>}
 						{cycle.weeks.map((item, index) => <option key={item.id} value={item.id}>{index + 1}. {item.name || 'Unnamed week'}</option>)}
@@ -787,7 +785,6 @@ export function WorkoutEditor({
 									<span className="editor-col-reps">Min</span>
 									<span className="editor-col-reps">Max</span>
 									<span className="editor-col-amrap">AMRAP</span>
-									<span className="editor-col-comment"></span>
 									<span className="editor-col-move"></span>
 									<span className="editor-col-remove"></span>
 								</div>
@@ -809,8 +806,7 @@ export function WorkoutEditor({
 												</option>
 											))}
 										</select>
-										<label className="editor-number-field">
-											<span className="editor-mobile-label">%</span>
+										<label className="editor-number-field editor-pct-field">
 											<input
 											type="text"
 											inputMode="decimal"
@@ -826,6 +822,7 @@ export function WorkoutEditor({
 												})
 											}
 											/>
+											<span className="editor-pct-suffix" aria-hidden="true">%</span>
 										</label>
 										<div className="editor-basis-group">
 											<select
@@ -955,14 +952,6 @@ export function WorkoutEditor({
 												}
 											/>
 										</label>
-										<button
-											type="button"
-											className={`btn-set-comment ${set.comment ? 'has-comment' : ''}`}
-											aria-label="Edit comment"
-											onClick={() => setCommentTarget({ exerciseIdx, setIdx })}
-										>
-											<MessageSquare size={14} />
-										</button>
 										<div className="editor-set-move">
 											<button
 												type="button"
@@ -1058,37 +1047,6 @@ export function WorkoutEditor({
 				</section>
 			)}
 
-			{/* Comment editing overlay */}
-			{commentTarget && (() => {
-				const { exerciseIdx, setIdx } = commentTarget;
-				const currentComment = exercises[exerciseIdx]?.sets[setIdx]?.comment ?? '';
-				return (
-					<div className="comment-overlay" onClick={() => setCommentTarget(null)}>
-						<div className="comment-overlay-content" onClick={(e) => e.stopPropagation()}>
-							<h3 className="comment-overlay-title">Set Comment</h3>
-							<textarea
-								className="comment-overlay-input"
-								value={currentComment}
-								placeholder="Add a note for this set…"
-								rows={3}
-								autoFocus
-								onChange={(e) =>
-									updateSet(exerciseIdx, setIdx, {
-										comment: e.target.value || undefined,
-									})
-								}
-							/>
-							<button
-								type="button"
-								className="comment-overlay-done"
-								onClick={() => setCommentTarget(null)}
-							>
-								Done
-							</button>
-						</div>
-					</div>
-				);
-			})()}
 		</div>
 	);
 }

@@ -364,7 +364,6 @@ describe('computeSet', () => {
 			minReps: 5,
 			maxReps: 8,
 			amrap: true,
-			comment: 'If 8 reps, increase backoff by 2.5 lbs',
 		};
 		const result = computeSet(set, benchConfig, configs);
 		expect(result).toEqual({
@@ -373,21 +372,7 @@ describe('computeSet', () => {
 			minReps: 5,
 			maxReps: 8,
 			amrap: true,
-			comment: 'If 8 reps, increase backoff by 2.5 lbs',
 		});
-	});
-
-	it('omits comment when undefined', () => {
-		const set: SetTemplate = {
-			setType: 'warmup',
-			percentage: 1.0,
-			weightBasis: { kind: 'barWeight' },
-			minReps: 10,
-			maxReps: 10,
-			amrap: false,
-		};
-		const result = computeSet(set, benchConfig, configs);
-		expect(result).not.toHaveProperty('comment');
 	});
 
 	it('preserves joker set type', () => {
@@ -531,7 +516,6 @@ describe('computeExercise', () => {
 					minReps: 3,
 					maxReps: 5,
 					amrap: false,
-					comment: 'If 5 reps completed, increase by 2.5 lbs next week',
 				},
 				{
 					setType: 'backoff',
@@ -540,7 +524,6 @@ describe('computeExercise', () => {
 					minReps: 5,
 					maxReps: 8,
 					amrap: true,
-					comment: 'If 8 reps completed, increase backoff by 2.5 lbs next week',
 				},
 			],
 		};
@@ -729,7 +712,6 @@ describe('RSS Intermediate B scenarios', () => {
 					minReps: 10,
 					maxReps: 15,
 					amrap: false,
-					comment: 'Increase weight when 15 reps achieved on all sets',
 				},
 			],
 		};
@@ -782,7 +764,6 @@ describe('RSS Intermediate B scenarios', () => {
 					minReps: 3,
 					maxReps: 5,
 					amrap: false,
-					comment: 'If 5 reps completed, increase by 5 lbs next week',
 				},
 				{
 					setType: 'backoff',
@@ -791,7 +772,6 @@ describe('RSS Intermediate B scenarios', () => {
 					minReps: 5,
 					maxReps: 8,
 					amrap: true,
-					comment: 'Optional backoff',
 				},
 			],
 		};

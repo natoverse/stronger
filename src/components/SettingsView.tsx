@@ -35,8 +35,8 @@ export function SettingsView({ onSignOut, appSettings, onAppSettingChange, onApp
 
         <label className="settings-toggle-row">
           <span className="settings-toggle-label">
-            <span className="settings-toggle-name">Set Comments</span>
-            <span className="settings-toggle-description">Show rep ranges and notes on sets</span>
+            <span className="settings-toggle-name">AMRAP Tags</span>
+            <span className="settings-toggle-description">Show AMRAP below sets that allow extra reps</span>
           </span>
           <input
             type="checkbox"

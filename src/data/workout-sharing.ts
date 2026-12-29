@@ -101,8 +101,7 @@ function isSetTemplate(value: unknown): value is SetTemplate {
 		&& isNonNegativeNumber(value.minReps)
 		&& isNonNegativeNumber(value.maxReps)
 		&& value.maxReps >= value.minReps
-		&& typeof value.amrap === 'boolean'
-		&& (value.comment === undefined || typeof value.comment === 'string');
+		&& typeof value.amrap === 'boolean';
 }
 
 function isWeightBasis(value: unknown): value is WeightBasis {

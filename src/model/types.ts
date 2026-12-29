@@ -4,7 +4,7 @@
  * Three-layer model:
  *   1. LiftConfig      – per-lift settings stored in Firestore
  *   2. SetTemplate /    – the ordered list of sets for an exercise, each with a set type,
- *      ExerciseTemplate   percentage, weight basis, rep range, and optional comment
+ *      ExerciseTemplate   percentage, weight basis, and rep range
  *   3. ComputedSet /    – a concrete workout instance with calculated weights
  *      ComputedExercise
  */
@@ -96,8 +96,6 @@ export interface SetTemplate {
 	maxReps: number;
 	/** If true the lifter should perform as many reps as possible beyond minReps. */
 	amrap: boolean;
-	/** Optional note (e.g. progression rule) shown in the app. */
-	comment?: string;
 }
 
 /** Role of an exercise within a workout (e.g. primary lift vs. accessory). */
@@ -132,7 +130,6 @@ export interface ComputedSet {
 	minReps: number;
 	maxReps: number;
 	amrap: boolean;
-	comment?: string;
 	prescription?: SetTemplate;
 }
 
@@ -421,7 +418,7 @@ export interface WithingsMeasurement {
 export interface AppSettings {
 	/** Whether to show the between-set rest timer in the workout view. */
 	showRestTimer: boolean;
-	/** Whether to show set comments (AMRAP and notes) in the workout view. */
+	/** Whether to show AMRAP tags in the workout view. */
 	showSetComments: boolean;
 	/** Whether to acquire a wake lock to prevent the phone from sleeping during workouts. */
 	keepScreenOn: boolean;

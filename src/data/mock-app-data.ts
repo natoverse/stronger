@@ -167,7 +167,6 @@ export function createMockAppData(anchor = new Date()): MockAppData {
 				minReps: 3,
 				maxReps: 5,
 				amrap: false,
-				comment: 'Add weight after five clean reps.',
 			},
 			{
 				setType: 'backoff' as const,

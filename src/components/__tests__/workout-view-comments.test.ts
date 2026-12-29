@@ -5,8 +5,8 @@ import { DEFAULT_APP_SETTINGS } from '../../model/settings.js';
 import type { Workout } from '../../model/types.js';
 import { WorkoutView } from '../WorkoutView.js';
 
-describe('workout set comments', () => {
-	it('shows only notes and planned AMRAP tags, not generated prescription details', () => {
+describe('workout set tags', () => {
+	it('shows planned AMRAP tags, not generated prescription details', () => {
 		const workout: Workout = {
 			id: 'a',
 			name: 'Workout A',
@@ -37,7 +37,6 @@ describe('workout set comments', () => {
 						minReps: 3,
 						maxReps: 5,
 						amrap: true,
-						comment: 'Pause each rep',
 						prescription: {
 							setType: 'work',
 							percentage: 0.85,
@@ -66,7 +65,7 @@ describe('workout set comments', () => {
 		expect(markup).not.toContain('75% topSet');
 		expect(markup).not.toContain('85% Training max (TM)');
 		expect(markup).not.toContain('3–5 reps');
-		expect(markup).toContain('AMRAP · Pause each rep');
+		expect(markup).toContain('<p class="set-comment">AMRAP</p>');
 		expect(markup).not.toContain('class="set-comment">75%');
 		expect(markup).not.toContain('Cycle week');
 	});

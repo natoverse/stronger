@@ -31,7 +31,6 @@ const workout: WorkoutDefinition = {
 					minReps: 3,
 					maxReps: 5,
 					amrap: true,
-					comment: 'Keep 1 rep in reserve',
 				},
 				{
 					setType: 'backoff',

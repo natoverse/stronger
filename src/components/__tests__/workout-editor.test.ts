@@ -112,7 +112,6 @@ describe('toEditable', () => {
 							minReps: 5,
 							maxReps: 5,
 							amrap: true,
-							comment: 'Test',
 						},
 					],
 				},
@@ -125,7 +124,6 @@ describe('toEditable', () => {
 		expect(result.exercises[0].liftId).toBe('bench');
 		expect(result.exercises[0].role).toBe('primary');
 		expect(result.exercises[0].sets).toHaveLength(1);
-		expect(result.exercises[0].sets[0].comment).toBe('Test');
 	});
 
 	it('reads role directly from template', () => {
@@ -311,7 +309,7 @@ describe('fromEditable', () => {
 			source.role = 'assistance';
 			source.sets[0] = {
 				...source.sets[0], weightBasis: { kind: 'relative', reference: 'backoff', offset: -15 },
-				minReps: 8, maxReps: 12, amrap: true, comment: 'Repeat assistance',
+				minReps: 8, maxReps: 12, amrap: true,
 			};
 			const before = structuredClone(draft);
 			const copied = copyExerciseToAllWeeks(draft, 2, 0);
@@ -344,7 +342,7 @@ describe('fromEditable', () => {
 			expect(secondCopy).toEqual(draft.exercises[0]);
 			firstCopy.role = 'assistance';
 			firstCopy.sets[0].weightBasis.kind = 'trainingMax';
-			firstCopy.sets[0].comment = 'Only week 2';
+			firstCopy.sets[0].minReps = 99;
 			firstCopy.sets.push(structuredClone(set));
 			expect(secondCopy).toEqual(draft.exercises[0]);
 			expect(draft.cycle!.weeks[1].exposures[0].exercises).toEqual([]);
@@ -626,7 +624,7 @@ describe('fromEditable', () => {
 		expect(result.templates[0].role).toBe('assistance');
 	});
 
-	it('preserves set comments through round-trip', () => {
+	it('drops set comments saved by older versions', () => {
 		const def: WorkoutDefinition = {
 			id: 'A',
 			name: 'Workout A',
@@ -636,13 +634,13 @@ describe('fromEditable', () => {
 					name: 'Bench Press',
 					role: 'primary',
 					sets: [
-						{ setType: 'work', percentage: 1.0, weightBasis: { kind: 'topSet' }, minReps: 3, maxReps: 5, amrap: true, comment: 'If 5 reps, increase' },
+						{ setType: 'work', percentage: 1.0, weightBasis: { kind: 'topSet' }, minReps: 3, maxReps: 5, amrap: true, comment: 'If 5 reps, increase' } as SetTemplate,
 					],
 				},
 			],
 		};
 		const editable = toEditable(def);
 		const result = fromEditable(editable, configs);
-		expect(result.templates[0].sets[0].comment).toBe('If 5 reps, increase');
+		expect(result.templates[0].sets[0]).not.toHaveProperty('comment');
 	});
 });

@@ -522,7 +522,7 @@ body {
 	color: var(--color-text);
 }
 
-/* Set comment */
+/* AMRAP tag below a set */
 .set-comment {
 	flex-basis: 100%;
 	font-size: 0.75rem;
@@ -2395,6 +2395,7 @@ body {
 
 .editor-exercise-number {
 	margin-right: auto;
+	white-space: nowrap;
 	font-size: 0.8125rem;
 	font-weight: 600;
 	color: var(--color-primary);
@@ -2458,7 +2459,6 @@ body {
 .editor-col-basis { flex: 1; min-width: 4rem; }
 .editor-col-reps { width: 2rem; text-align: center; }
 .editor-col-amrap { width: 2rem; text-align: center; }
-.editor-col-comment { width: 1.75rem; }
 .editor-col-move { width: 1.75rem; }
 .editor-col-remove { width: 1.75rem; }
 
@@ -2480,6 +2480,13 @@ body {
 	background: var(--color-surface);
 	color: var(--color-text);
 	-moz-appearance: textfield;
+}
+
+/* Desktop has a % column header; phones show the suffix instead. */
+.editor-pct-suffix {
+	display: none;
+	color: var(--color-text-muted);
+	font-size: 0.875rem;
 }
 
 .editor-pct-input::-webkit-outer-spin-button,
@@ -2609,89 +2616,6 @@ body {
 .btn-move-set:disabled {
 	opacity: 0.2;
 	cursor: default;
-}
-
-/* Comment button in set row */
-.btn-set-comment {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 1.75rem;
-	height: 1.75rem;
-	padding: 0;
-	background: none;
-	border: none;
-	color: var(--color-text-muted);
-	cursor: pointer;
-	border-radius: 4px;
-	opacity: 0.5;
-}
-
-.btn-set-comment.has-comment {
-	color: var(--color-primary);
-	opacity: 1;
-}
-
-.btn-set-comment:active {
-	opacity: 1;
-}
-
-/* Comment editing overlay */
-.comment-overlay {
-	position: fixed;
-	inset: 0;
-	z-index: 100;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: rgba(0, 0, 0, 0.7);
-	padding: 1rem;
-}
-
-.comment-overlay-content {
-	width: 100%;
-	max-width: 400px;
-	background: var(--color-surface);
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	padding: 1rem;
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-}
-
-.comment-overlay-title {
-	margin: 0;
-	font-size: 1rem;
-	color: var(--color-text);
-}
-
-.comment-overlay-input {
-	width: 100%;
-	padding: 0.625rem 0.75rem;
-	font-size: 0.875rem;
-	border: 1px solid var(--color-border);
-	border-radius: 8px;
-	background: var(--color-bg);
-	color: var(--color-text);
-	resize: vertical;
-	font-family: inherit;
-}
-
-.comment-overlay-input::placeholder {
-	color: var(--color-text-muted);
-}
-
-.comment-overlay-done {
-	align-self: flex-end;
-	background: var(--color-primary);
-	border: none;
-	color: #000;
-	cursor: pointer;
-	font-size: 0.875rem;
-	font-weight: 600;
-	padding: 0.5rem 1.25rem;
-	border-radius: 6px;
 }
 
 .btn-add-exercise {
@@ -4596,20 +4520,19 @@ body {
 		display: grid;
 		grid-template-columns: repeat(7, minmax(0, 1fr));
 		grid-template-areas:
-			'type type pct basis basis basis basis'
-			'min max amrap note move move del';
+			'type type pct pct basis basis basis'
+			'min max amrap move move del del';
 		align-items: end;
 		gap: 0.375rem;
 		padding: 0.5rem;
 	}
 
 	.workout-editor .editor-set-type { grid-area: type; }
-	.workout-editor .editor-set-row > .editor-number-field:nth-of-type(1) { grid-area: pct; }
+	.workout-editor .editor-pct-field { grid-area: pct; }
 	.workout-editor .editor-basis-group { grid-area: basis; min-width: 0; }
 	.workout-editor .editor-set-row > .editor-number-field:nth-of-type(2) { grid-area: min; }
 	.workout-editor .editor-set-row > .editor-number-field:nth-of-type(3) { grid-area: max; }
 	.workout-editor .editor-amrap-check { grid-area: amrap; }
-	.workout-editor .btn-set-comment { grid-area: note; }
 	.workout-editor .editor-set-move { grid-area: move; }
 	.workout-editor .btn-remove-set { grid-area: del; }
 
@@ -4620,7 +4543,23 @@ body {
 	.workout-editor .editor-basis-extra-input {
 		width: 100%;
 		min-width: 0;
-		min-height: 40px;
+		height: 44px;
+		min-height: 44px;
+		box-sizing: border-box;
+	}
+
+	.workout-editor .editor-pct-suffix {
+		display: block;
+	}
+
+	.workout-editor .editor-number-field.editor-pct-field {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.workout-editor .editor-pct-field input {
+		flex: 1;
 	}
 
 	.workout-editor .editor-set-type {
@@ -4646,7 +4585,7 @@ body {
 
 	.workout-editor .editor-amrap-check {
 		width: auto;
-		min-height: 40px;
+		min-height: 44px;
 		flex-direction: column;
 		gap: 0.15rem;
 	}
@@ -4666,12 +4605,11 @@ body {
 		flex: 1;
 	}
 
-	.workout-editor .btn-move-set,
-	.workout-editor .btn-remove-set,
-	.workout-editor .btn-set-comment {
+	.workout-editor .editor-set-row .btn-move-set,
+	.workout-editor .editor-set-row .btn-remove-set {
 		width: 100%;
 		min-width: 0;
-		height: 40px;
+		height: 44px;
 	}
 
 	.workout-editor .editor-exercise-meta {

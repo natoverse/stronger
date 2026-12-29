@@ -30,20 +30,6 @@ interface WorkoutViewProps {
 	onDraftChange?: (workout: Workout, results: SetResult[][]) => void;
 }
 
-/**
- * Build a comment string from the set's note and AMRAP flag.
- */
-function buildComment(set: ComputedSet): string | undefined {
-	const parts: string[] = [];
-	if (set.amrap) {
-		parts.push('AMRAP');
-	}
-	if (set.comment) {
-		parts.push(set.comment);
-	}
-	return parts.length > 0 ? parts.join(' · ') : undefined;
-}
-
 /** Label for set type, with a visual class. */
 function setTypeLabel(type: SetType): string {
 	switch (type) {
@@ -316,7 +302,6 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 					<div className="sets-list">
 						{allSets.map((set, setIdx) => {
 							const result = results[exerciseIdx][setIdx];
-							const comment = buildComment(set);
 							const prev = previousSets?.[exerciseIdx]?.[setIdx];
 							return (
 								<div
@@ -458,10 +443,8 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 											</div>
 										</label>
 									</div>
-									{appSettings.showSetComments && comment && (
-										<p className="set-comment">
-											{comment}
-										</p>
+									{appSettings.showSetComments && set.amrap && (
+										<p className="set-comment">AMRAP</p>
 									)}
 								</div>
 							);
