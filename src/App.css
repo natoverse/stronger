@@ -4518,10 +4518,10 @@ body {
 	/* Two compact rows per set: type, %, basis / reps, AMRAP, actions. */
 	.workout-editor .editor-set-row {
 		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
+		grid-template-columns: repeat(6, minmax(0, 1fr)) 40px;
 		grid-template-areas:
 			'type type pct pct basis basis basis'
-			'min max amrap move move del del';
+			'min max amrap move move move del';
 		align-items: end;
 		gap: 0.375rem;
 		padding: 0.5rem;
@@ -4598,19 +4598,17 @@ body {
 
 	.workout-editor .editor-set-move {
 		flex-direction: row;
+		justify-content: flex-end;
 		width: auto;
-	}
-
-	.workout-editor .editor-set-move .btn-move-set {
-		flex: 1;
 	}
 
 	.workout-editor .editor-set-row .btn-move-set,
 	.workout-editor .editor-set-row .btn-remove-set {
-		width: 100%;
+		width: 40px;
 		min-width: 0;
 		height: 44px;
 	}
+
 
 	.workout-editor .editor-exercise-meta {
 		gap: 0.375rem;
