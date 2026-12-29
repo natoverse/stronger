@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Workout, LiftConfig, SetResult, ComputedSet, PreviousSetData, ProgressionProposal, DayFlags, DayFlagEntry, WorkoutScheduleEntry, CardioActivity, AppSettings, AppBooleanSettingKey, AppNumericSettingKey, GarminWellnessEntry } from './model/index.js';
 import { REST_ID } from './model/index.js';
 import type { CycleProgress, CycleSessionSnapshot } from './model/types.js';
-import { createCycleSession, cycleWeekOptions, discardCycleSession, finishCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, selectCycleWeek } from './model/cycles.js';
+import { createCycleSession, cycleWeekNumbers, discardCycleSession, finishCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, selectCycleWeek } from './model/cycles.js';
 import { selectCycleDraft } from './model/cycle-drafts.js';
 import { getTrainingMax } from './model/training-max.js';
 import type { BaselineUpdate, CycleFinish } from './model/cycles.js';
@@ -638,7 +638,7 @@ function AppContent() {
     navigateTo({ view: 'list' });
   }, [activeWorkout, activeSnapshot, firebaseUid, queueSessionMutation, navigateTo]);
 
-  const replaceActiveCycleDraft = useCallback((action: { kind: 'reset' } | { kind: 'week'; week?: number }) => {
+  const replaceActiveCycleDraft = useCallback((action: { kind: 'reset' } | { kind: 'week'; week: number }) => {
     if (!activeSnapshot) return;
     const workoutId = activeSnapshot.workout.id;
     const current = cycleProgressRef.current.find((item) => item.workoutId === workoutId);
@@ -2121,8 +2121,7 @@ function AppContent() {
         onFinish={handleFinish}
         onDiscard={handleDiscard}
         onResetCycle={() => replaceActiveCycleDraft({ kind: 'reset' })}
-        cycleWeeks={activeSnapshot ? cycleWeekOptions(activeSnapshot.progress) : []}
-        selectedCycleWeek={activeSnapshot?.selectedWeek}
+        cycleWeeks={activeSnapshot ? cycleWeekNumbers(activeSnapshot.progress) : []}
         onSelectCycleWeek={(week) => replaceActiveCycleDraft({ kind: 'week', week })}
         hasDraftAdditions={!!activeSnapshot && (
           activeWorkout.exercises.length !== activeSnapshot.workout.exercises.length

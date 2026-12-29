@@ -223,8 +223,8 @@ describe('cycle stage labels and history', () => {
 			logged, { ...logged, setNumber: 2 },
 			row({ exerciseName: 'Bench', liftId: 'bench', cycleStage: stage({ exerciseId: 'bench', week: 3 }) }),
 		])).toEqual([
-			'Squat: Week 1/4 — 3s · Iteration 1',
-			'Bench: Week 3/4 — 3s · Iteration 1',
+			'Squat: Week 1/4 — 3s',
+			'Bench: Week 3/4 — 3s',
 		]);
 		expect(workoutCycleLabels(workout, [row()])).toEqual([]);
 		expect(workoutCycleLabels(workout, [])).toEqual([]);
@@ -240,7 +240,7 @@ describe('cycle stage labels and history', () => {
 		expect(markup).not.toContain('Week 2/4');
 	});
 
-	it('shows individual stages when exercise weeks or exposures diverge', () => {
+	it('shows individual weeks only when exercise weeks diverge', () => {
 		const mixed = {
 			...workout, exercises: [...workout.exercises, {
 				...workout.exercises[0], name: 'Bench', cycleStage: stage({ exerciseId: 'bench', week: 3 }),
@@ -249,9 +249,8 @@ describe('cycle stage labels and history', () => {
 		const markup = renderToStaticMarkup(createElement(WorkoutSelect, { workouts: [mixed], onSelect: () => undefined }));
 		expect(markup).toContain('Squat: Week 2/4');
 		expect(markup).toContain('Bench: Week 3/4');
-		mixed.exercises[1].cycleStage = stage({ exerciseId: 'bench', week: 2, exposure: 2, exposureCount: 2 });
-		expect(workoutCycleLabels(mixed)).toHaveLength(2);
-		expect(workoutCycleLabels(mixed)[1]).toBe('Bench: Week 2/4 — 3s · Iteration 1');
+		mixed.exercises[1].cycleStage = stage({ exerciseId: 'bench', week: 2, exposure: 2, exposureCount: 2, iteration: 3 });
+		expect(workoutCycleLabels(mixed)).toEqual(['Week 2/4']);
 	});
 
 	it('shows actionable errors and disables invalid workout starts', () => {
@@ -264,7 +263,7 @@ describe('cycle stage labels and history', () => {
 		expect(markup).toContain('Edit workout');
 	});
 
-	it('history preserves and displays exercise stage, iteration and frozen planned target', () => {
+	it('history shows the week and frozen planned target without internal counters', () => {
 		const logged = row({
 			cycleStage: stage({ iteration: 3, exposure: 2, exposureCount: 2 }),
 			plannedTemplate: {
@@ -278,7 +277,7 @@ describe('cycle stage labels and history', () => {
 		}));
 		expect(markup).toContain('Week 2/4');
 		expect(markup).not.toContain('Exposure 2/2');
-		expect(markup).toContain('Iteration 3');
+		expect(markup).not.toContain('Iteration 3');
 		expect(markup).toContain('Planned: 140 × 3+ (70% TM)');
 		expect(session.rows[0]).toBe(logged);
 	});

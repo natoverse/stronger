@@ -499,7 +499,7 @@ export function SessionDetail({
 						<div key={exerciseKey} className="session-detail-exercise">
 							<div className="session-detail-exercise-name">{first.exerciseName}</div>
 							{first.cycleStage && (
-								<p>{formatCycleStage(first.cycleStage)} · Iteration {first.cycleStage.iteration}</p>
+								<p>{formatCycleStage(first.cycleStage)}</p>
 							)}
 							<div className="session-detail-sets">
 								<div className="session-detail-set-header">

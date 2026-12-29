@@ -165,6 +165,11 @@ These decisions supersede the earlier within-week exposure requirements and the 
 - Switching weeks replaces the unfinished draft, asking first if there are set edits or added work. Keep the start time, iteration identities and calendar occurrence. The choice survives reload, and discarding the draft does not advance the cycle.
 - Confirming results continues from the selected week: completed exercises advance to their next prescribed step (with normal iteration rollover), incomplete exercises stay on the selected step, and exercises not prescribed that week retain their prior progress. Repeating an earlier week or jumping ahead deliberately changes where the cycle resumes; previous logged sessions remain unchanged.
 
+### Compact week navigation — 2026-12-29
+
+- Replace the picker and its “Next pending week” option with previous/next arrows around the current week number. The arrows wrap at the ends. One-week workouts don't need navigation; an existing mixed-week workout still labels its exercises accurately.
+- Display week numbers, not exposure/session or iteration counters, in workout, finish, and history views. Keep saved identifiers for progression, history, and draft compatibility; rolling over reads as returning to the first week.
+
 ## Notes
 
 - Aligns with the manifesto's phone-first, data-driven plans rather than protocol-specific application logic.

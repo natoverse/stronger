@@ -88,13 +88,12 @@ export function ProgressionReview({
 			</div>
 
 			{transitions.length > 0 && (
-				<div className="progression-list" aria-label="Next exercise stages">
+				<div className="progression-list" aria-label="Cycle weeks">
 					{transitions.map((transition) => (
 						<section key={transition.exerciseId} className="progression-card">
 							<h2 className="progression-lift-name">{transition.name}</h2>
 							<p>{transition.current} → {transition.next}</p>
-							{!transition.completed && <p>Incomplete: repeat this entire prescription next time.</p>}
-							{transition.boundary && <p>Iteration complete. Next time uses approved shared baselines and the current cycle definition.</p>}
+							{!transition.completed && <p>Incomplete: repeat this week next time.</p>}
 						</section>
 					))}
 				</div>

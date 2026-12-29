@@ -112,12 +112,10 @@ export function workoutCycleLabels(workout: Workout, completedRows?: ParsedLogRo
 	const stages = exercises.map((exercise) => exercise.cycleStage);
 	const first = stages[0];
 	if (first && stages.every((stage) => stage
-		&& stage.week === first.week && stage.weekCount === first.weekCount
-		&& stage.exposure === first.exposure && stage.exposureCount === first.exposureCount
-		&& stage.iteration === first.iteration)) {
+		&& stage.week === first.week && stage.weekCount === first.weekCount)) {
 		return [`Week ${first.week}/${first.weekCount}`];
 	}
 	return exercises.map((exercise) => `${exercise.name}: ${exercise.cycleStage
-		? `${formatCycleStage(exercise.cycleStage)} · Iteration ${exercise.cycleStage.iteration}`
-		: 'Stage unavailable'}`);
+		? formatCycleStage(exercise.cycleStage)
+		: 'Week unavailable'}`);
 }

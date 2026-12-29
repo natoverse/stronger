@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { ArrowLeft, Minus, Plus, Sun, SunDim, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, Sun, SunDim, X } from 'lucide-react';
 import type { ComputedSet, ComputedExercise, PreviousSetData, SetResult, SetType, Workout, LiftConfig, AppSettings } from '../model/index.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { saveDraft } from '../hooks/useWorkoutDraft.js';
@@ -22,9 +22,8 @@ interface WorkoutViewProps {
 	/** Throw away the saved in-progress session so the next start uses the current setup. */
 	onDiscard?: () => void;
 	onResetCycle?: () => void;
-	cycleWeeks: Array<{ week: number; name: string }>;
-	selectedCycleWeek?: number;
-	onSelectCycleWeek: (week: number | undefined) => void;
+	cycleWeeks: number[];
+	onSelectCycleWeek: (week: number) => void;
 	hasDraftAdditions: boolean;
 	resetError?: string | null;
 	userId?: string;
@@ -73,7 +72,7 @@ function initResults(workout: Workout): SetResult[][] {
 	);
 }
 
-export function WorkoutView({ workout, previousSets, startTime, draftResults, appSettings, configs, onBack, onFinish, onDiscard, onResetCycle, cycleWeeks, selectedCycleWeek, onSelectCycleWeek, hasDraftAdditions, resetError, userId, onDraftChange }: WorkoutViewProps) {
+export function WorkoutView({ workout, previousSets, startTime, draftResults, appSettings, configs, onBack, onFinish, onDiscard, onResetCycle, cycleWeeks, onSelectCycleWeek, hasDraftAdditions, resetError, userId, onDraftChange }: WorkoutViewProps) {
 	const { active: wakeLockActive, reacquire: reacquireWakeLock } = useWakeLock(appSettings.keepScreenOn);
 
 	const [results, setResults] = useState<SetResult[][]>(() => {
@@ -226,6 +225,9 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 
 	const totalSets = results.flat().length;
 	const completedSets = results.flat().filter((s) => s.completed).length;
+	const plannedWeeks = [...new Set(workout.exercises.flatMap((exercise) => exercise.cycleStage ? [exercise.cycleStage.week] : []))].sort((a, b) => a - b);
+	const firstWeekIndex = cycleWeeks.indexOf(plannedWeeks[0]);
+	const lastWeekIndex = cycleWeeks.indexOf(plannedWeeks[plannedWeeks.length - 1]);
 
 	function handleFinish() {
 		restTimer.stop();
@@ -246,8 +248,7 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 		onResetCycle();
 	}
 
-	function handleCycleWeekChange(value: string) {
-		const week = value ? Number(value) : undefined;
+	function handleCycleWeekChange(week: number) {
 		const hasEdits = hasDraftAdditions || results.some((sets, ei) => sets.some((result, si) => {
 			const target = workout.exercises[ei]?.sets[si];
 			return !target || result.completed || result.actualWeight !== target.weight
@@ -282,23 +283,24 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 					</button>
 				</div>
 				<div className="workout-header-timer">
+					{cycleWeeks.length > 1 && plannedWeeks.length > 0 && (
+						<div className="workout-week-nav" role="group" aria-label="Cycle week">
+							<button type="button" aria-label="Previous week" onClick={() => handleCycleWeekChange(cycleWeeks[(firstWeekIndex + cycleWeeks.length - 1) % cycleWeeks.length])}>
+								<ChevronLeft size={18} />
+							</button>
+							<span aria-live="polite">
+								{plannedWeeks.length === 1 ? `Week ${plannedWeeks[0]}/${cycleWeeks[cycleWeeks.length - 1]}` : `Weeks ${plannedWeeks.join(', ')}`}
+							</span>
+							<button type="button" aria-label="Next week" onClick={() => handleCycleWeekChange(cycleWeeks[(lastWeekIndex + 1) % cycleWeeks.length])}>
+								<ChevronRight size={18} />
+							</button>
+						</div>
+					)}
 					{appSettings.showRestTimer && restTimer.exerciseIdx !== null && (
 						<span className="rest-timer" aria-label="Rest timer">{formatElapsed(restTimer.elapsed)}</span>
 					)}
 				</div>
 			</header>
-
-			{cycleWeeks.length > 1 && (
-				<div className="workout-week-picker">
-					<label htmlFor="workout-cycle-week">Cycle week</label>
-					<select id="workout-cycle-week" className="editor-select" value={selectedCycleWeek ?? ''} onChange={(event) => handleCycleWeekChange(event.target.value)}>
-						<option value="">Next pending week</option>
-						{cycleWeeks.map(({ week, name }) => (
-							<option key={week} value={week}>Week {week}{name && name !== `Week ${week}` ? ` — ${name}` : ''}</option>
-						))}
-					</select>
-				</div>
-			)}
 
 			{allExercises.map((exercise, exerciseIdx) => {
 				const allSets = [...exercise.sets, ...addedSets[exerciseIdx]];
@@ -308,11 +310,8 @@ export function WorkoutView({ workout, previousSets, startTime, draftResults, ap
 						{exercise.name}
 						<span className={`role-tag role-${exercise.role}`}>{exercise.role}</span>
 					</h2>
-					{exercise.cycleStage && exercise.cycleStage.weekCount > 1 && (
-						<p className="finish-note">
-							{formatCycleStage(exercise.cycleStage)}
-							{' · '}Iteration {exercise.cycleStage.iteration}
-						</p>
+					{plannedWeeks.length > 1 && exercise.cycleStage && (
+						<p className="finish-note">{formatCycleStage(exercise.cycleStage)}</p>
 					)}
 					<div className="sets-list">
 						{allSets.map((set, setIdx) => {

@@ -229,14 +229,8 @@ function sessionExercises(progress: CycleProgress, week?: number) {
 	});
 }
 
-export function cycleWeekOptions(progress: CycleProgress): Array<{ week: number; name: string }> {
-	const weeks = new Map<number, string>();
-	for (const item of progress.exercises) {
-		for (const step of item.steps) {
-			if (!weeks.has(step.week)) weeks.set(step.week, step.weekName);
-		}
-	}
-	return [...weeks].sort(([a], [b]) => a - b).map(([week, name]) => ({ week, name }));
+export function cycleWeekNumbers(progress: CycleProgress): number[] {
+	return [...new Set(progress.exercises.flatMap((item) => item.steps.map((step) => step.week)))].sort((a, b) => a - b);
 }
 
 export function workoutFromProgress(definition: Pick<WorkoutDefinition, 'id' | 'name' | 'favorite'>, progress: CycleProgress, week?: number): Workout {
@@ -264,7 +258,7 @@ export function workoutFromProgress(definition: Pick<WorkoutDefinition, 'id' | '
 
 export function selectCycleWeek(
 	snapshot: CycleSessionSnapshot,
-	week: number | undefined,
+	week: number,
 	configs: LiftConfig[],
 	options: { roundWarmupPlateMath?: boolean } = {},
 	createId: () => string = () => crypto.randomUUID(),
@@ -277,7 +271,7 @@ export function selectCycleWeek(
 		id: createId(), progress, workout,
 		templates: sessionExercises(progress, week).map(({ item, cursor }) => structuredClone(item.steps[cursor].template)),
 		...(current.occurrenceId ? { occurrenceId: current.occurrenceId } : {}),
-		...(week !== undefined ? { selectedWeek: week } : {}),
+		selectedWeek: week,
 	};
 }
 
@@ -426,7 +420,7 @@ export function finishCycle(
 		}
 		transitions.push({
 			exerciseId: item.exerciseId, name: step.template.name, current: stageLabel(step),
-			next: boundary ? `Iteration ${item.iteration + 1} · ${stageLabel(item.steps[0])}` : stageLabel(item.steps[item.cursor]),
+			next: stageLabel(item.steps[boundary ? 0 : item.cursor]),
 			completed, boundary,
 		});
 		const config = item.configs.find((config) => config.id === step.template.liftId)!;

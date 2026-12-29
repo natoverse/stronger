@@ -58,7 +58,7 @@ describe('workout set comments', () => {
 			configs: [],
 			onBack: () => {},
 			onFinish: () => {},
-			cycleWeeks: [{ week: 1, name: 'Week 1' }],
+			cycleWeeks: [1],
 			onSelectCycleWeek: () => {},
 			hasDraftAdditions: false,
 		}));
@@ -71,7 +71,7 @@ describe('workout set comments', () => {
 		expect(markup).not.toContain('Cycle week');
 	});
 
-	it('shows the chosen cycle week and other weeks without session counters', () => {
+	it('shows the current week between navigation buttons without a dropdown or counters', () => {
 		const markup = renderToStaticMarkup(createElement(WorkoutView, {
 			workout: {
 				id: 'cycle', name: 'Cycle', favorite: false, exercises: [{
@@ -88,15 +88,16 @@ describe('workout set comments', () => {
 			configs: [],
 			onBack: () => {},
 			onFinish: () => {},
-			cycleWeeks: [{ week: 1, name: 'Week 1' }, { week: 2, name: 'Deload' }],
-			selectedCycleWeek: 2,
+			cycleWeeks: [1, 2],
 			onSelectCycleWeek: () => {},
 			hasDraftAdditions: false,
 		}));
 		expect(markup).toContain('Cycle week');
-		expect(markup).toContain('<option value="1">Week 1</option>');
-		expect(markup).toContain('<option value="2" selected="">Week 2 — Deload</option>');
-		expect(markup).toContain('Week 2/2 — Deload');
+		expect(markup).toContain('aria-label="Previous week"');
+		expect(markup).toContain('aria-label="Next week"');
+		expect(markup).toContain('Week 2/2');
+		expect(markup).not.toContain('<select');
 		expect(markup).not.toContain('Session 1/1');
+		expect(markup).not.toContain('Iteration');
 	});
 });

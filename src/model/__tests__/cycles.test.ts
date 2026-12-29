@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutDefinition } from '../../data/sample-workouts.js';
-import { createCycleSession, cycleWeekOptions, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, selectCycleWeek, validateCycle, workoutFromProgress } from '../cycles.js';
+import { createCycleSession, cycleWeekNumbers, discardCycleSession, exerciseCompleted, finishCycle, normalizeCycle, previewCycles, refreshCycleSession, refreshDefaultResults, refreshExecutionWorkout, replaceCycleSession, resetCycleSession, selectCycleWeek, validateCycle, workoutFromProgress } from '../cycles.js';
 import { selectCycleDraft } from '../cycle-drafts.js';
 import { computeSetWeight } from '../compute.js';
 import { computeProgression } from '../progression.js';
@@ -67,9 +67,7 @@ describe('classic four-week training max cycle', () => {
 		const def = definition();
 		def.cycle!.weeks[2].exposures[0].templates.shift();
 		const first = start(def);
-		expect(cycleWeekOptions(first.progress)).toEqual([
-			{ week: 1, name: '5s' }, { week: 2, name: '3s' }, { week: 3, name: '5/3/1' }, { week: 4, name: 'Deload' },
-		]);
+		expect(cycleWeekNumbers(first.progress)).toEqual([1, 2, 3, 4]);
 		const skipped = selectCycleWeek(first, 3, [bench, squat], {}, ids);
 		const restored = refreshCycleSession(JSON.parse(JSON.stringify(skipped)), [bench, squat]);
 		expect(restored).toEqual(skipped);
@@ -82,7 +80,6 @@ describe('classic four-week training max cycle', () => {
 		]);
 		const finished = finishCycle(restored, completed(restored));
 		expect(start(def, [bench, squat], finished.progress).workout.exercises.map((ex) => ex.cycleStage?.week)).toEqual([1, 4]);
-		expect(selectCycleWeek(restored, undefined, [bench, squat], {}, ids)).not.toHaveProperty('selectedWeek');
 	});
 
 	it('computes all twelve percentages/reps and keeps independent lift TMs through deload', () => {
@@ -106,6 +103,7 @@ describe('classic four-week training max cycle', () => {
 			if (week === 3) {
 				expect(finish.trainingMaxProposals.map((p) => p.proposed)).toEqual([205, 310]);
 				expect(finish.progress.exercises.every((item) => item.complete)).toBe(true);
+				expect(finish.transitions[0]).toMatchObject({ current: 'Week 4/4', next: 'Week 1/4' });
 			}
 			progress = finish.progress;
 		}

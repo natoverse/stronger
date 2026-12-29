@@ -641,11 +641,11 @@ export function WorkoutEditor({
 					Each workout is a named cycle. Exercises progress independently when you confirm completed work.
 					{cycle.baseline === 'trainingMax'
 						? ' TM increases are reviewed only after each exercise finishes its final week, including deload weeks, using its separate TM increment.'
-						: ' Top-set and backoff increases use performance and the normal increment, reviewed at each exercise’s iteration boundary.'}
+						: ' Top-set and backoff increases use performance and the normal increment, reviewed after each exercise’s final week.'}
 					{' '}The baseline does not change individual set weight bases.
 				</p>
 				<p className="cycle-editor-hint">
-					Edits to program structure apply when each exercise begins its next iteration.
+					Edits to the plan apply when the cycle starts over.
 					Weights always use the latest exercise-library settings. Pending cycle prescriptions keep their structure; completed history and recorded results do not change. Copying creates independent prescriptions, not live links.
 				</p>
 			</section>

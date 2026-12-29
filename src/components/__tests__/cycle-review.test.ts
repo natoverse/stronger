@@ -9,12 +9,13 @@ describe('cycle finish confirmation', () => {
 			proposals: [], completedSets: 5, totalSets: 6, onConfirm: () => {}, onBack: () => {},
 			trainingMaxProposals: [{ liftId: 'bench', liftName: 'Bench', current: 200, proposed: 205, increment: 5 }],
 			transitions: [
-				{ exerciseId: 'bench', name: 'Bench', current: 'Week 4/4', next: 'Iteration 2 · Week 1/4', completed: true, boundary: true },
+				{ exerciseId: 'bench', name: 'Bench', current: 'Week 4/4', next: 'Week 1/4', completed: true, boundary: true },
 				{ exerciseId: 'squat', name: 'Squat', current: 'Week 2/4', next: 'Week 2/4', completed: false, boundary: false },
 			],
 		}));
-		expect(html).toContain('repeat this entire prescription');
-		expect(html).toContain('Iteration complete');
+		expect(html).toContain('repeat this week next time');
+		expect(html).toContain('Week 4/4 → Week 1/4');
+		expect(html).not.toContain('Iteration');
 		expect(html).toContain('Keep training max');
 		expect(html).toContain('value="205"');
 		expect(html).toContain('Confirm');
