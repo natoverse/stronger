@@ -174,3 +174,8 @@
   order, but sort alphabetically by their visible labels within each type.
 - Browser coverage checks both assignment controls against their rendered
   names, and confirms that saved blocked flags have no date-color effect.
+
+## Iteration: keep the assigned date visible
+
+- After assigning a workout, bring the selected day header into view if scrolling
+  through the picker moved it outside the detailed day list's viewport.
