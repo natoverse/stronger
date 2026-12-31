@@ -90,6 +90,22 @@ test('edit future calendar dates beyond the initial window without losing earlie
 	await expect(page.locator('[data-calendar-date="2027-02-28"]')).toHaveCount(1)
 })
 
+test('keeps the selected date visible after assigning a workout', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 })
+	await page.goto('?mock=1#/calendar')
+	const day = page.locator('.calendar-day').nth(10)
+	await day.locator('.calendar-add-btn').click()
+	const workout = day.locator('.calendar-picker-item-cardio').last()
+	await workout.scrollIntoViewIfNeeded()
+	await workout.click()
+	await expect(day.locator('.calendar-workout-item')).toHaveCount(1)
+	await expect.poll(() => day.locator('.calendar-day-header').evaluate((header) => {
+		const viewport = header.closest('.calendar-days-scroll')!.getBoundingClientRect()
+		const bounds = header.getBoundingClientRect()
+		return bounds.top >= viewport.top && bounds.bottom <= viewport.bottom
+	})).toBe(true)
+})
+
 test('copy default cycles as independent single-workout weeks', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.goto('?mock=1#/')

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { Workout, WorkoutScheduleEntry, SetType, CardioActivity, DayFlags, DayFlagEntry } from '../model/index.js';
 import { REST_ID, BLOCKER_ID } from '../model/index.js';
 import type { ParsedLogRow } from '../model/index.js';
@@ -603,6 +603,15 @@ export function CalendarView({
 	const [loadingDateWindow, setLoadingDateWindow] = useState(false);
 	const [dateWindowError, setDateWindowError] = useState<string | null>(null);
 	const dayCardRefs = useRef(new Map<string, HTMLDivElement>());
+	const assignedDateRef = useRef<string | null>(null);
+
+	useLayoutEffect(() => {
+		if (!addingForDate && assignedDateRef.current) {
+			dayCardRefs.current.get(assignedDateRef.current)?.querySelector('.calendar-day-header')
+				?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+			assignedDateRef.current = null;
+		}
+	}, [addingForDate]);
 
 	useEffect(() => {
 		void prepareCalendarAuthorization().catch(() => undefined);
@@ -741,6 +750,7 @@ export function CalendarView({
 		(workoutId: string) => {
 			if (addingForDate) {
 				const entry = createScheduleOpportunity(addingForDate, workoutId);
+				assignedDateRef.current = addingForDate;
 				onAssign(addingForDate, workoutId, scheduleOccurrenceId(entry));
 				setAddingForDate(null);
 			}
