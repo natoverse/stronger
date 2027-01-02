@@ -171,6 +171,12 @@ Backfill implies overwrite and re-fetches the full wellness history since
 2021-01-01; it does not multiply existing Firestore values, so reruns cannot
 double-convert already corrected speeds.
 
+### Populating historical overnight HRV
+
+The HRV chart's overnight line uses Garmin's `hrvSummary.lastNightAvg`, stored
+as `hrvLastNightAvg`. Scheduled runs fill only the last-72-hours window; run
+**Garmin Wellness Sync** once with **backfill** enabled to populate older nights.
+
 ## Troubleshooting
 
 | Symptom | Resolution |

@@ -26,6 +26,7 @@ const METERS_PER_MILE = 1609.344;
 
 export type WellnessNumericMetric =
   | 'hrvWeeklyAvg'
+  | 'hrvLastNightAvg'
   | 'sleepDurationSec'
   | 'sleepScore'
   | 'bodyBatteryHigh'
@@ -76,6 +77,7 @@ const SUM_METRICS = new Set<WellnessNumericMetric>([
 
 export const WELLNESS_METRIC_LABELS: Record<WellnessNumericMetric, string> = {
   hrvWeeklyAvg: 'HRV Weekly Avg',
+  hrvLastNightAvg: 'HRV Overnight Avg',
   sleepDurationSec: 'Sleep Duration',
   sleepScore: 'Sleep Score',
   bodyBatteryHigh: 'Body Battery High',
@@ -117,6 +119,7 @@ export const WELLNESS_METRIC_LABELS: Record<WellnessNumericMetric, string> = {
 
 export const WELLNESS_METRIC_UNITS: Record<WellnessNumericMetric, string> = {
   hrvWeeklyAvg: 'ms',
+  hrvLastNightAvg: 'ms',
   sleepDurationSec: 'h',
   sleepScore: '',
   bodyBatteryHigh: '',
@@ -371,7 +374,7 @@ export function buildWellnessChartData(
     const raw = entry[metric] as number | null;
     let display = raw;
     if (raw !== null && metric === 'sleepDurationSec') display = raw / 3600;
-    if (display !== null) {
+    if (display != null) {
       if (!valueMap.has(key)) valueMap.set(key, []);
       valueMap.get(key)!.push(display);
     }
@@ -813,6 +816,8 @@ export interface WellnessRangeBucket {
   min: number | null;
   /** Range maximum for the bucket (band top). */
   max: number | null;
+  /** Overnight average, drawn as a line alongside the metric value (HRV only). */
+  overnight?: number | null;
 }
 
 export interface WellnessRangeChartData {
@@ -872,7 +877,7 @@ export function buildHrvRangeChartData(
   aggregation: StravaAggregation,
   today: Date = new Date(),
 ): WellnessRangeChartData {
-  return buildMetricRangeChartData(
+  const data = buildMetricRangeChartData(
     entries,
     'hrvWeeklyAvg',
     'hrvBaselineMin',
@@ -882,6 +887,14 @@ export function buildHrvRangeChartData(
     today,
     'hrvStatus',
   );
+  const overnight = buildWellnessChartData(entries, 'hrvLastNightAvg', range, aggregation, today);
+  return {
+    ...data,
+    buckets: data.buckets.map((bucket, index) => ({
+      ...bucket,
+      overnight: overnight.buckets[index]?.value ?? null,
+    })),
+  };
 }
 
 /**

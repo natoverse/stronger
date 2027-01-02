@@ -49,6 +49,7 @@ function wellnessEntry(date: string, index: number): GarminWellnessEntry {
 		sleepStartTimestampLocal: previousMidnight + sleepStart * 3600000,
 		sleepEndTimestampLocal: previousMidnight + sleepEnd * 3600000,
 		hrvWeeklyAvg: 48 + index,
+		hrvLastNightAvg: 48 + index + (index % 2 === 0 ? 6 : -5),
 		hrvStatus: index < 2 ? 'UNBALANCED' : 'BALANCED',
 		sleepDurationSec: (7 * 60 + 10 + index * 4) * 60,
 		sleepDeepSec: 72 * 60,

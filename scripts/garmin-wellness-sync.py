@@ -53,7 +53,7 @@ SLEEP_TIMESTAMP_FIELDS = (
 # Fields persisted in the Firestore GarminWellnessEntry model.
 WELLNESS_FIELDS = [
     "date",
-    "hrvWeeklyAvg", "hrvStatus",
+    "hrvWeeklyAvg", "hrvLastNightAvg", "hrvStatus",
     "sleepDurationSec", "sleepDeepSec", "sleepLightSec",
     "sleepRemSec", "sleepAwakeSec", "sleepScore",
     *SLEEP_TIMESTAMP_FIELDS,
@@ -271,6 +271,7 @@ def _fetch_hrv(client, cdate: str) -> dict:
         baseline = summary.get("baseline") or {}
         return {
             "hrvWeeklyAvg":  _num(summary.get("weeklyAvg"), 0),
+            "hrvLastNightAvg": _num(summary.get("lastNightAvg"), 0),
             "hrvStatus":     str(summary.get("status") or ""),
             "hrvBaselineMin": _num(baseline.get("balancedLow"), 0),
             "hrvBaselineMax": _num(baseline.get("balancedUpper"), 0),

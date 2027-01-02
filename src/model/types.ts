@@ -487,6 +487,8 @@ export interface GarminWellnessEntry {
 	// HRV
 	/** Rolling 5-day weekly HRV average, in ms. */
 	hrvWeeklyAvg: number | null;
+	/** Average HRV recorded during the previous night's sleep, in ms. */
+	hrvLastNightAvg: number | null;
 	/** Garmin HRV status string (e.g. BALANCED, UNBALANCED, LOW). */
 	hrvStatus: string;
 

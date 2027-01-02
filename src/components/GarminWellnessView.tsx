@@ -1194,7 +1194,7 @@ function WellnessLoadFocusChart({
 
   // Y domain spans 0 → max of every value/min/max so dots and band both fit,
   // unless an explicit domain is supplied.
-  const domainValues = buckets.flatMap((b) => [b.value, b.min, b.max]).filter((v): v is number => v !== null && Number.isFinite(v));
+  const domainValues = buckets.flatMap((b) => [b.value, b.min, b.max, b.overnight ?? null]).filter((v): v is number => v !== null && Number.isFinite(v));
   const autoMax = domainValues.length > 0 ? Math.max(...domainValues, 0.001) : 0.001;
   const yMin = domain ? domain.min : 0;
   const maxBar = domain ? Math.max(domain.max, domain.min + 0.001) : autoMax;
@@ -1224,6 +1224,13 @@ function WellnessLoadFocusChart({
   const activeTooltipValue = activeBucket === null || activeBucket.value === null
     ? '—'
     : formatValue(activeBucket.value);
+  const activeOvernight = activeBucket?.overnight ?? null;
+  // Break the overnight line across missing nights.
+  const overnightPath = buckets.map((b, i) => {
+    if (b.overnight == null) return '';
+    const cmd = buckets[i - 1]?.overnight == null ? 'M' : 'L';
+    return `${cmd} ${xCenter(i)} ${yBar(b.overnight)}`;
+  }).filter(Boolean).join(' ');
   const activeTooltipRange = activeBucket && (activeBucket.min !== null || activeBucket.max !== null)
     ? `${rangeLabel} ${formatValue(activeBucket.min)}–${formatValue(activeBucket.max)}`
     : '';
@@ -1327,6 +1334,8 @@ function WellnessLoadFocusChart({
             return d ? <path key={key} d={d} className="strava-goal-line" fill="none" /> : null;
           })}
 
+          {overnightPath && <path d={overnightPath} className="wellness-overnight-line" fill="none" />}
+
           {activeIndex !== null && (
             <line
               x1={xCenter(activeIndex)} y1={CHART_PADDING.top}
@@ -1343,6 +1352,7 @@ function WellnessLoadFocusChart({
           >
             <span className="chart-tooltip-value">{activeTooltipValue}</span>
             {activeTooltipRange ? <span className="chart-tooltip-value">{activeTooltipRange}</span> : null}
+            {activeOvernight !== null && <span className="chart-tooltip-value">overnight {formatValue(activeOvernight)}</span>}
             <span className="chart-tooltip-date">{activeBucket.label}</span>
           </div>
         )}
@@ -1746,7 +1756,12 @@ export function GarminWellnessView({ entries, range, aggregation, embedded = fal
   const fitnessAgeDomain   = useMemo(() => centeredDomain(fitnessAgeData.latestValue, 5), [fitnessAgeData.latestValue]);
   const maxHrDomain        = useMemo(() => centeredDomain(maxHrData.latestValue, 10), [maxHrData.latestValue]);
   const rhrDomain       = useMemo(() => centeredDomain(rhrData.latestValue, 15), [rhrData.latestValue]);
-  const hrvDomain       = useMemo(() => baselineDomain(hrvData.buckets, 5), [hrvData.buckets]);
+  const hrvDomain       = useMemo(() => {
+    if (!baselineDomain(hrvData.buckets, 5)) return null;
+    // Nightly readings swing further than the weekly average, so widen to fit them.
+    const nights = hrvData.buckets.map(({ overnight = null }) => ({ min: overnight, max: overnight }));
+    return baselineDomain([...hrvData.buckets, ...nights], 5);
+  }, [hrvData.buckets]);
   const stepsDomain     = useMemo(() => {
     const cap = goalBarCap(stepsGoal, 1.5, aggregation);
     return cap === null ? null : { min: 0, max: cap };
@@ -2001,7 +2016,7 @@ export function GarminWellnessView({ entries, range, aggregation, embedded = fal
             latestHrvBaseline,
           ].filter(Boolean).join(' · ') || null,
         )}
-        legendItems={HRV_STATUS_LEGEND_ITEMS}
+        legendItems={[...HRV_STATUS_LEGEND_ITEMS, { label: 'Overnight average', color: 'rgba(255, 255, 255, 0.5)' }]}
         formatValue={numFmt('hrvWeeklyAvg')}
         rangeLabel="baseline"
         colorFn={(_, __, ___, key) => key ? hrvStatusColor(key) : ACCENT}

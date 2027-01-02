@@ -33,6 +33,7 @@ def test_fetch_hrv_includes_balanced_baseline_range():
             return {
                 "hrvSummary": {
                     "weeklyAvg": 48,
+                    "lastNightAvg": 52,
                     "status": "BALANCED",
                     "baseline": {
                         "lowUpper": 42,
@@ -45,6 +46,7 @@ def test_fetch_hrv_includes_balanced_baseline_range():
 
     assert garmin_wellness_sync._fetch_hrv(FakeClient(), "2026-08-15") == {
         "hrvWeeklyAvg": "48",
+        "hrvLastNightAvg": "52",
         "hrvStatus": "BALANCED",
         "hrvBaselineMin": "43",
         "hrvBaselineMax": "58",
@@ -57,6 +59,7 @@ def test_fetch_hrv_leaves_missing_baseline_range_blank():
             return {"hrvSummary": {"weeklyAvg": 48, "status": "LOW"}}
 
     row = garmin_wellness_sync._fetch_hrv(FakeClient(), "2026-08-15")
+    assert row["hrvLastNightAvg"] == ""
     assert row["hrvBaselineMin"] == ""
     assert row["hrvBaselineMax"] == ""
 
@@ -69,7 +72,7 @@ def test_wellness_to_entry_matches_firestore_schema():
         "trainingStatus": "MAINTAINING_2",
         "steps": "8000",
     })
-    assert len(entry) == 49
+    assert len(entry) == 50
     assert entry["date"] == "2026-08-15"
     assert entry["hrvWeeklyAvg"] == 48
     assert entry["hrvStatus"] == "BALANCED"
