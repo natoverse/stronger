@@ -41,3 +41,11 @@ No additional Garmin API request is required.
 - Missing or partial baseline values render safely.
 - Python extraction, Firestore mapping, aggregation, and chart behavior have
   regression coverage.
+
+## Iteration: overnight average (#487)
+
+- Sync `hrvSummary.lastNightAvg` from the same response as `hrvLastNightAvg`.
+- Draw it on the HRV chart as a semi-transparent white line, breaking at missing
+  nights. Week and month buckets average the available nights.
+- The y-axis widens beyond the baseline band when needed to fit nightly values.
+- History is filled by running the existing wellness workflow with **backfill**.

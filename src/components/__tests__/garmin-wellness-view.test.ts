@@ -48,7 +48,7 @@ describe('GarminWellnessView', () => {
     sleepDeepSec: null, sleepLightSec: null, sleepRemSec: null, sleepAwakeSec: null,
     sleepScore: null,
     bodyBatteryHigh: 90, bodyBatteryLow: 20,
-    hrvWeeklyAvg: null, hrvStatus: '',
+    hrvWeeklyAvg: null, hrvLastNightAvg: null, hrvStatus: '',
     readinessScore: null, trainingStatus: '',
     trainingAcuteLoad: null, trainingChronicLoad: null,
     steps: null, floors: null, restingHR: null, vo2Max: null,
@@ -279,6 +279,20 @@ describe('GarminWellnessView', () => {
       const line = chartCard(markup, title).match(/<line[^>]*wellness-average-line[^>]*>/)![0];
       expect(line).toContain('style="stroke:#00e676"');
     }
+  });
+
+  it('draws overnight HRV as a line on the HRV chart, widening the axis to fit it', () => {
+    const markup = render('day', [
+      { ...averageEntry, hrvLastNightAvg: 95 },
+      { ...averageEntry, date: '2025-01-02', hrvLastNightAvg: 12 },
+    ]);
+    const card = chartCard(markup, 'HRV Status');
+    const path = card.match(/<path d="([^"]*)" class="wellness-overnight-line"/)![1];
+    expect(path).toMatch(/^M \S+ \S+ L \S+ \S+$/);
+    // Neither reading is clamped to a shared axis bound.
+    const [, , highY, , , lowY] = path.split(' ').map(Number);
+    expect(highY).toBeGreaterThan(16);
+    expect(lowY).toBeLessThan(100);
   });
 
   it('compares load-focus and HRV averages with available mean range boundaries', () => {

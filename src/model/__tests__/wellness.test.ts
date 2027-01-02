@@ -18,6 +18,7 @@ function makeEntry(overrides: Partial<GarminWellnessEntry> = {}): GarminWellness
   return {
     date: '2025-06-15',
     hrvWeeklyAvg: 52,
+    hrvLastNightAvg: null,
     hrvStatus: 'BALANCED',
     sleepDurationSec: null,
     sleepDeepSec: null,
@@ -464,6 +465,22 @@ describe('buildLoadFocusChartData', () => {
   });
 
   describe('buildHrvRangeChartData', () => {
+    it('averages overnight HRV per bucket, ignoring entries synced without it', () => {
+      const { hrvLastNightAvg: _omitted, ...legacy } = makeEntry({ date: '2025-06-16' });
+      const chart = buildHrvRangeChartData(
+        [
+          legacy as GarminWellnessEntry,
+          makeEntry({ date: '2025-06-17', hrvLastNightAvg: 40 }),
+          makeEntry({ date: '2025-06-18', hrvLastNightAvg: 60 }),
+        ],
+        'month',
+        'week',
+        new Date('2025-06-20T00:00:00'),
+      );
+
+      expect(chart.buckets.map((bucket) => bucket.overnight).filter((v) => v !== null)).toEqual([50]);
+    });
+
     it('zips HRV values and statuses with the personal baseline range', () => {
       const chart = buildHrvRangeChartData(
         [
